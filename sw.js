@@ -1,4 +1,4 @@
-var CACHE = 'familytree-shell-v3';
+var CACHE = 'familytree-shell-v4';
 var SHELL = [
   './',
   './index.html',
@@ -11,9 +11,12 @@ var SHELL = [
   './assets/css/style.css',
   './assets/css/brief-message.css',
   './assets/css/contextual-help.css',
+  './assets/css/jp-logo.css',
   './assets/icons/icon.svg',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
+  './assets/icons/jpLogo-animated.svg',
+  './assets/icons/jpLogo-white-rotated-2000.png',
   './assets/js/config/app-config.js',
   './assets/js/utils/api.js',
   './assets/js/utils/brief-message.js',
@@ -32,6 +35,7 @@ var SHELL = [
   './assets/js/components/contextual-help.js',
   './assets/js/components/descendants-chart.js',
   './assets/js/components/fan-chart.js',
+  './assets/js/components/jp-logo.js',
   './assets/js/components/lightbox.js',
   './assets/js/components/media-uploader.js',
   './assets/js/components/pedigree-chart.js',

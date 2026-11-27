@@ -1,4 +1,5 @@
 /* FamilyTree styles – phone first, desktop at ≥ 760px */
+@import url('jp-logo.css');
 @import url('brief-message.css');
 @import url('contextual-help.css');
 
@@ -87,9 +88,17 @@ p { margin: 0 0 .6rem; }
 .me-chip .avatar { width: 24px; height: 24px; font-size: .6rem; }
 
 .app-main {
-  padding: 1rem .9rem calc(var(--tabbar-h) + var(--safe-b) + 1rem);
+  padding: 1rem .9rem 1rem;
   max-width: 1100px; margin: 0 auto; width: 100%; min-width: 0;
 }
+/* "Created by" JP logo credit (cursor-sites-shared/jp-logo) after the page content. On phones it
+   carries the clearance for the fixed tab bar that .app-main used to have. */
+.app-credit {
+  padding: .5rem .9rem calc(var(--tabbar-h) + var(--safe-b) + 1rem);
+  text-align: center; font-size: .75rem; color: var(--muted);
+  --jp-logo-color: var(--accent); --jp-logo-focus: var(--accent);
+}
+.app-main--flush + .app-credit { display: none; } /* the tree page is a full-screen chart */
 html, body { overflow-x: hidden; }
 .app-main--flush { padding: 0; max-width: none; }
 
@@ -129,6 +138,8 @@ html, body { overflow-x: hidden; }
   .tabbar { display: none; }
   .app-main { padding: 1.4rem 1.6rem 2rem; }
   .app-main--flush { padding: 0; }
+  .app-credit { grid-column: 2; padding: 0 1.6rem 1.4rem; }
+  .sidenav { grid-row: 2 / span 2; } /* so the credit row sits beside the menu, not below it */
 }
 
 /* ---------- primitives ---------- */

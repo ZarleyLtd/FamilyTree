@@ -70,6 +70,10 @@ window.FamilyTreeHelpCatalog = {
       title: 'Admin',
       body: 'Settings for people who administer this tree: invites, storage, and later contributor tools. You still need to connect, and non-admins must enter the admin code.'
     },
+    'chrome.credit': {
+      title: 'Created by JP',
+      body: 'Who made this site. Tap the JP logo to watch it come apart into a J and a P and fold back together.'
+    },
     'chrome.personRow': {
       title: 'A person in a list',
       body: 'Opens that person’s profile — family, timeline, photos and notes. This help is about the list row, not about the individual.'
