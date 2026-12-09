@@ -16,7 +16,8 @@
     person: window.FamilyTreePerson,
     tree: window.FamilyTreeTree,
     gallery: window.FamilyTreeGallery,
-    admin: window.FamilyTreeAdmin
+    admin: window.FamilyTreeAdmin,
+    feedback: window.FamilyTreeFeedback
   };
   var mod = map[page];
   if (mod && typeof mod.init === 'function') mod.init();

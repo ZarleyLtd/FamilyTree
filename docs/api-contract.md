@@ -93,6 +93,18 @@ Living-person detail is only returned when `treeCode` is valid (which is every n
 | `purgeDeleted` | POST | `{ adminCode }` |
 | `storageUsage` | POST | admin session. Shipped in Phase 2; `{ count, bytes, appBytes, quotaBytes }` |
 
+## Actions – feedback reports
+
+Spec: `cursor-sites-shared/feedback/FEEDBACK_REPORT.md`. Code: `supabase/functions/familytree-api/feedback.ts`. All POST, all need `treeCode` + `sessionToken`, all scoped to that tree. "Admin" = contributor with `role = 'admin'`.
+
+| Action | Who | Body → data |
+|--------|-----|-------------|
+| `submitFeedback` | tree admins (`mayReport`) | `{ kind: 'bug'\|'idea', description, page, url, appVersion, context, pageText, images: [{ base64, mimeType }] }` → `{ id }`. Limits: description ≤ 5,000, context ≤ 30 KB JSON, pageText ≤ 60 KB, ≤ 3 images ≤ 1 MB each, 30 reports an hour per contributor (429). Secret URL parameters are stripped. |
+| `listFeedback` | signed in: own reports; admin: all (`mine: true` for own) | `{ status?: 'all'\|status, before?, limit? }` → `{ reports[], counts, nextBefore, canReport, canReview }` (no context or page text) |
+| `getFeedback` | the reporter, an admin | `{ id }` → `{ report }` with `context`, `pageText`, `images: [{ url }]` (signed, 1 hour) |
+| `setFeedbackStatus` | admin | `{ id, status, reviewNote?, planRef?, duplicateOf? }` (`duplicateOf` required for `duplicate`) → `{ report }` |
+| `deleteFeedback` | admin; the reporter while `new` (else 409) | `{ id }` → `{ success }`; deletes the pictures too |
+
 ## Actions – Phase 5
 
 `exportGedcom`, `importGedcom`, `createSource`, `addCitation`, `listPlaces`, `upsertPlace`.

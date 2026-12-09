@@ -188,6 +188,22 @@
     },
     storageUsage: function () {
       return post('storageUsage', withAccess({}));
+    },
+    // Feedback reports (supabase/functions/familytree-api/feedback.ts). All need a session.
+    submitFeedback: function (body) {
+      return post('submitFeedback', withAccess(body));
+    },
+    listFeedback: function (body) {
+      return post('listFeedback', withAccess(body));
+    },
+    getFeedback: function (id) {
+      return post('getFeedback', withAccess({ id: id }));
+    },
+    setFeedbackStatus: function (body) {
+      return post('setFeedbackStatus', withAccess(body));
+    },
+    deleteFeedback: function (id) {
+      return post('deleteFeedback', withAccess({ id: id }));
     }
   };
 })(typeof window !== 'undefined' ? window : this);

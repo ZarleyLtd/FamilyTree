@@ -2,6 +2,7 @@
 @import url('jp-logo.css');
 @import url('brief-message.css');
 @import url('contextual-help.css');
+@import url('feedback-report.css');
 
 :root {
   --brief-msg-bg: rgba(42, 39, 36, 0.95);
@@ -289,6 +290,68 @@ html, body { overflow-x: hidden; }
   font-size: 1.8rem; line-height: 1; box-shadow: 0 6px 18px rgba(79, 122, 69, .4); cursor: pointer;
 }
 @media (min-width: 760px) { .fab { bottom: 1.5rem; right: 1.5rem; } }
+
+/* ---------- feedback report (shared: assets/css/feedback-report.css, config: feedback-config.js) ---------- */
+/* Bottom left, centred on the same line as the 56px .fab on the right (there's no footer back-to-top
+   button here). Stacking: above sheets (80) and the lightbox (70), below brief messages and help (120). */
+.feedback-fab {
+  --feedback-fab-bg: var(--ink);
+  --feedback-fab-color: #fff;
+  --feedback-fab-border: var(--panel);
+  --feedback-fab-z: 85;
+  left: max(1rem, env(safe-area-inset-left, 0px));
+  bottom: calc(var(--tabbar-h) + var(--safe-b) + 1rem + 9px);
+}
+@media (min-width: 760px) { .feedback-fab { bottom: calc(1.5rem + 9px); } }
+@media (max-width: 759px) {
+  /* Tree page: lift it above the selected-person card. */
+  body:has(.chart-info) .feedback-fab { bottom: calc(var(--tabbar-h) + var(--safe-b) + 8rem); }
+}
+.feedback-dialog { --feedback-accent: var(--accent); --feedback-dialog-z: 100; color: var(--ink); }
+.feedback-dialog .feedback-dialog__card { width: min(560px, 100%); }
+.feedback-dialog .feedback-dialog__title { font-size: 1.15rem; margin: 0; }
+.feedback-dialog .sheet__head { flex-wrap: wrap; }
+.feedback-dialog .field__label { font-size: .8rem; font-weight: 600; color: var(--muted); }
+.feedback-dialog .field textarea { width: 100%; resize: vertical; }
+.feedback-dialog .feedback-dialog__error { color: var(--danger); margin: .4rem 0 0; }
+@media (max-width: 759px) {
+  /* Phones: a bottom sheet, like the app's other sheets. */
+  .feedback-dialog { align-items: flex-end; padding: 0; }
+  .feedback-dialog .feedback-dialog__card { width: 100%; }
+}
+@media (min-width: 760px) {
+  .feedback-dialog .feedback-dialog__card { border-radius: var(--radius); padding: 1.2rem 1.4rem; max-height: 86vh; }
+}
+/* Reports page (feedback.html) */
+.feedback-list { display: flex; flex-direction: column; margin: .4rem 0 .6rem; }
+.feedback-row {
+  display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; width: 100%;
+  padding: .7rem .2rem; border: none; border-bottom: 1px solid var(--line); background: none;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.feedback-row:last-child { border-bottom: none; }
+.feedback-row:hover { background: var(--panel-2); }
+.feedback-row__chips, .feedback-detail__chips { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.feedback-row__title { font-weight: 600; overflow-wrap: anywhere; }
+.feedback-row__meta { font-size: .78rem; color: var(--muted); }
+.feedback-row__note { font-size: .82rem; color: var(--accent); }
+.feedback-status--new { background: var(--warm-soft); color: var(--warm); }
+.feedback-status--planned { background: var(--male); color: var(--male-ink); }
+.feedback-status--done { background: var(--accent-soft); color: var(--accent); }
+.feedback-status--declined, .feedback-status--duplicate { background: var(--unknown); color: var(--muted); }
+.feedback-detail__desc { white-space: pre-wrap; overflow-wrap: anywhere; margin: .6rem 0; }
+.feedback-detail__images { display: flex; flex-wrap: wrap; gap: .5rem; margin: .4rem 0 .8rem; }
+.feedback-detail__images img { display: block; max-height: 180px; max-width: 100%; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.feedback-detail__sub { font-size: .9rem; margin: .9rem 0 .4rem; }
+.feedback-detail__ref { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .8rem; overflow-wrap: anywhere; }
+.feedback-detail__pre {
+  white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16rem; overflow: auto;
+  font-size: .75rem; background: var(--panel-2); border-radius: var(--radius-sm); padding: .5rem .7rem;
+}
+.feedback-detail__fields { width: 100%; border-collapse: collapse; font-size: .8rem; }
+.feedback-detail__fields th, .feedback-detail__fields td { text-align: left; vertical-align: top; padding: .25rem .4rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.feedback-detail__fields th small { display: block; font-weight: 400; color: var(--muted); }
+#fbErr { color: var(--danger); margin: .4rem 0 0; }
 
 /* ---------- home ---------- */
 .hero-me { display: flex; align-items: center; gap: .9rem; }

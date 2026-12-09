@@ -84,7 +84,10 @@ window.FamilyTreeAdmin = (function () {
         '<div id="invResult"></div>' +
         '<button class="btn btn--primary" type="button" id="invGo">Issue register invite</button></section>' +
         '</div>' +
-        '<section class="card" data-help="admin.invites"><div class="card__head"><h2>Pending invites</h2></div><div id="invList"><p class="empty">Loading\u2026</p></div></section>';
+        '<section class="card" data-help="admin.invites"><div class="card__head"><h2>Pending invites</h2></div><div id="invList"><p class="empty">Loading\u2026</p></div></section>' +
+        '<section class="card" data-help="admin.feedback"><div class="card__head"><h2>Bug and idea reports</h2>' +
+        '<a class="btn btn--sm" href="feedback.html">Open reports</a></div>' +
+        '<p class="muted small">Reports sent with the report button (bottom left) and their status. Only admins can send them for now.</p></section>';
 
       function fmtBytes(n) {
         n = Number(n) || 0;

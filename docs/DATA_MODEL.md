@@ -210,6 +210,29 @@ Written by the API for every mutation.
 
 Index `(tree_id, created_at desc)`, `(target_type, target_id)`.
 
+### `feedback_reports`
+Bug and idea reports sent with the in-app report button (spec `cursor-sites-shared/feedback/FEEDBACK_REPORT.md`). Not written to `change_log`: that is the tree's edit history, visible to everyone with the share code; the report row carries its own attribution. Deleted for real (reviewer, or the reporter while `new`), with its pictures.
+| column | type | notes |
+|--------|------|-------|
+| id | uuid pk | |
+| tree_id | uuid → trees | the tree it was sent from |
+| contributor_id | uuid → contributors null | the reporter |
+| reporter_handle | text | handle at the time |
+| reporter_role | text | `admin` \| `contributor` |
+| kind | text | `bug` \| `idea` |
+| description | text | ≤ 5,000 characters |
+| page / url / app_version | text null | `body[data-page]`, URL without secret parameters, `familytree-shell-vN` |
+| context | jsonb | device, viewport, scroll, open dialogs, field values, `treeName` |
+| page_text | text null | visible text, if the reporter left it ticked |
+| image_paths | text[] | ≤ 3, in bucket `familytree-feedback` |
+| status | text | `new` `planned` `done` `declined` `duplicate` |
+| review_note | text null | reply shown to the reporter |
+| plan_ref | text null | `docs/plans/feedback-<date>.md#item-n`, later a commit |
+| duplicate_of | uuid null → feedback_reports | |
+| reviewed_at, created_at, updated_at | timestamptz | |
+
+Index `(tree_id, status, created_at desc)`, `(contributor_id, created_at desc)`.
+
 ## Deferred (Phase 5) – designed in, not created yet
 
 - `sources` (tree_id, title, author, publication, repository_id, notes)
@@ -226,6 +249,8 @@ Index `(tree_id, created_at desc)`, `(target_type, target_id)`.
 ## Storage
 
 Bucket `familytree`: public read (unguessable UUID paths), `file_size_limit` 150 KB, `allowed_mime_types` `image/jpeg, image/png, image/webp`. Writes only via Edge Function (service role). Deleting a `media` row (admin purge) also removes the object.
+
+Bucket `familytree-feedback`: **private**, 1 MB per file, JPEG/PNG/WebP. Feedback report pictures at `<reportId>/<n>.jpg`, served only through 1-hour signed URLs from `getFeedback`.
 
 ## Example queries the API needs
 

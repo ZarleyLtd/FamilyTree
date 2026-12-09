@@ -125,7 +125,7 @@ window.FamilyTreeUI = (function () {
         '<a href="' +
         n.href +
         '" class="' +
-        (n.id === page ? 'is-active' : '') +
+        (n.id === page || (page === 'feedback' && n.id === 'admin') ? 'is-active' : '') +
         '" data-help="' +
         n.help +
         '"><span class="ico">' +
@@ -605,16 +605,27 @@ window.FamilyTreeUI = (function () {
       '</p><p class="phase-note">This view is a shell for Phase 0. Editing people, charts and photos arrive in later phases.</p></section>';
   }
 
+  // Tells listeners (the feedback report button) that the signed-in contributor or their role is now known.
+  function accountChanged() {
+    try {
+      window.dispatchEvent(new Event('familytree-account-change'));
+    } catch (e) {
+      /* very old browsers: the button keeps its first check */
+    }
+  }
+
   function refreshMe() {
     if (!A.isSignedIn()) return Promise.resolve(null);
     return API.whoAmI()
       .then(function (me) {
         A.setSession(A.getSessionToken(), me);
+        accountChanged();
         return me;
       })
       .catch(function (e) {
         if (e.status === 403) {
           A.signOutLocal();
+          accountChanged();
         }
         return null;
       });

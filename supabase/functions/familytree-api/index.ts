@@ -13,6 +13,7 @@ import { Client } from "https://deno.land/x/postgres@v0.19.3/mod.ts";
 import bcrypt from "https://esm.sh/bcryptjs@2.4.3";
 import * as G from "./genealogy.ts";
 import * as M from "./media.ts";
+import * as FB from "./feedback.ts";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const SESSION_DAYS = 90;
@@ -838,13 +839,23 @@ async function handle(req: Request) {
         return await asMut(pg, body, G.createNote);
       case "setSelfPerson":
         return await asMut(pg, body, G.setSelfPerson);
+      case "submitFeedback":
+        return await asMut(pg, body, FB.submitFeedback);
+      case "listFeedback":
+        return await asMut(pg, body, FB.listFeedback);
+      case "getFeedback":
+        return await asMut(pg, body, FB.getFeedback);
+      case "setFeedbackStatus":
+        return await asMut(pg, body, FB.setFeedbackStatus);
+      case "deleteFeedback":
+        return await asMut(pg, body, FB.deleteFeedback);
       default:
         return fail("Unknown action: " + action);
     }
   } catch (e) {
     const msg = errMsg(e);
     const status = statusOf(e);
-    if (status === 400 || status === 403 || status === 404) return fail(msg, status);
+    if ([400, 403, 404, 409, 429].includes(status)) return fail(msg, status);
     return fail(msg, 500);
   } finally {
     if (pg) {

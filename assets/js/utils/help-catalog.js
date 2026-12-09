@@ -28,6 +28,10 @@ window.FamilyTreeHelpCatalog = {
       title: 'Photos & documents',
       body: 'Pictures and scans attached to the tree, grouped how you like. Tap a tile to open it full screen. The camera button adds a new item (compressed in the browser so originals are not stored here).'
     },
+    feedback: {
+      title: 'Reports',
+      body: 'Bugs and ideas sent with the report button, newest first. A reporter sees their own reports and any reply; tree admins see every report for the tree and set its status.'
+    },
     admin: {
       title: 'Admin',
       body: 'Tree settings for administrators. Issue one-time invites so relatives can register, and watch storage use. Rotating codes, contributor management and reverting edits come in a later phase.'
@@ -73,6 +77,46 @@ window.FamilyTreeHelpCatalog = {
     'chrome.credit': {
       title: 'Created by JP',
       body: 'Who made this site. Tap the JP logo to watch it come apart into a J and a P and fold back together.'
+    },
+    'chrome.feedback': {
+      title: 'Report a bug or idea',
+      body: 'Opens a short form to tell the developer about a problem or an idea for this page. It takes a picture of the screen and notes where you are, so you only need to describe what happened. Only tree admins see this button for now.'
+    },
+    'feedback.kind': {
+      title: 'Bug or idea',
+      body: 'Bug if something went wrong or looks wrong; Idea for something you would like the site to do. It only changes how the report is sorted.'
+    },
+    'feedback.description': {
+      title: 'Describe it',
+      body: 'In your own words: what you did, what happened, and what you expected. For an idea, what you would like and why. The more specific, the easier it is to act on.'
+    },
+    'feedback.screenshot': {
+      title: 'Screenshot',
+      body: 'A picture of the screen as it was when you tapped the report button. Tap it to see it larger. Untick it if it shows something you would rather not send.'
+    },
+    'feedback.attach': {
+      title: 'Attach a picture',
+      body: 'Adds a picture of your own, such as a screenshot from your phone. Up to three pictures in all; each is made smaller before it is sent.'
+    },
+    'feedback.includeText': {
+      title: 'Text on the page',
+      body: 'Sends the words shown on the page and any open form, which helps find the cause. Untick it to leave them out.'
+    },
+    'feedback.includeFields': {
+      title: 'What is filled in',
+      body: 'Sends what is typed or chosen in the fields on screen. Passwords are never included. Untick it to leave them out.'
+    },
+    'feedback.details': {
+      title: 'Details sent with it',
+      body: 'The technical details that go with every report: page, address, app version, screen size and device. Nothing else is collected.'
+    },
+    'feedback.send': {
+      title: 'Send report',
+      body: 'Sends the report. You can follow what happens to it on the Reports page.'
+    },
+    'feedback.yourReports': {
+      title: 'Your reports',
+      body: 'Opens the Reports page, where you can see the reports you have sent, their status and any reply.'
     },
     'chrome.personRow': {
       title: 'A person in a list',
@@ -468,6 +512,62 @@ window.FamilyTreeHelpCatalog = {
     'admin.copy': {
       title: 'Copy invite',
       body: 'Copies the freshly issued code so you can send it. After you leave this result, you cannot see the plaintext again.'
+    },
+    'admin.feedback': {
+      title: 'Bug and idea reports',
+      body: 'Opens the Reports page: everything sent with the report button for this tree, with each report’s status and reply.'
+    },
+    'feedback.list': {
+      title: 'Reports',
+      body: 'Each row is one report: Bug or Idea, its status, the first line of the description, the page it was sent from and when. Tap a row to open it.'
+    },
+    'feedback.statusFilter': {
+      title: 'Filter by status',
+      body: 'Shows only reports with that status. The number is how many there are. New means not yet reviewed; Planned means a fix or change is on the way; Done means it has been made.'
+    },
+    'feedback.more': {
+      title: 'Show older reports',
+      body: 'Loads the next batch of older reports.'
+    },
+    'feedback.open': {
+      title: 'Open a report',
+      body: 'Opens the report with its pictures, a link back to the page it was sent from, and everything that was captured with it.'
+    },
+    'feedback.images': {
+      title: 'Pictures',
+      body: 'The screenshot and any attached pictures. Tap one to open it full size in a new tab. The links stop working after an hour; reopen the report for fresh ones.'
+    },
+    'feedback.openPage': {
+      title: 'Open this page',
+      body: 'Goes to the page the report was sent from, to see it for yourself.'
+    },
+    'feedback.captured': {
+      title: 'What was captured',
+      body: 'The details sent with the report: device and screen, open forms, what was filled in and the text on the page. Use them to reproduce the problem.'
+    },
+    'feedback.review': {
+      title: 'Review',
+      body: 'For admins: set where the report stands and write a reply that the reporter sees on their Reports page.'
+    },
+    'feedback.status': {
+      title: 'Status',
+      body: 'New: not reviewed yet. Planned: a fix or change is planned. Done: it has been made. Declined: it will not be done. Duplicate: the same as another report.'
+    },
+    'feedback.duplicateOf': {
+      title: 'Duplicate of',
+      body: 'The ID of the report this one repeats. Needed when the status is Duplicate.'
+    },
+    'feedback.reviewNote': {
+      title: 'Reply to the reporter',
+      body: 'A plain-language note for the person who sent the report, shown on their Reports page. Say what will happen, or why not.'
+    },
+    'feedback.planRef': {
+      title: 'Plan item or fix',
+      body: 'Where the work is planned, and later the change that made it. It is filled in when the reports are reviewed, not here.'
+    },
+    'feedback.delete': {
+      title: 'Delete',
+      body: 'Deletes the report and its pictures for good. Admins can delete any report; a reporter can delete their own while it is still New.'
     },
 
     'sheet.dialog': {

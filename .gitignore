@@ -12,3 +12,6 @@ supabase/.branches/
 
 # Local scratch
 tmp/
+
+# Feedback review downloads (report pictures fetched by the feedback-review skill)
+.feedback/
