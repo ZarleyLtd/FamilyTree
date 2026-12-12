@@ -202,6 +202,9 @@
     setFeedbackStatus: function (body) {
       return post('setFeedbackStatus', withAccess(body));
     },
+    editFeedback: function (body) {
+      return post('editFeedback', withAccess(body));
+    },
     deleteFeedback: function (id) {
       return post('deleteFeedback', withAccess({ id: id }));
     }

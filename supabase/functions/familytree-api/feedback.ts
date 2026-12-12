@@ -6,6 +6,7 @@
  * Who may send: mayReport() — tree admins only for now. Keep in step with canReport() in
  *   assets/js/config/feedback-config.js.
  * Who may see: the reporter sees their own reports; tree admins see every report of their tree.
+ * Who may edit (editFeedback) or delete: the reporter while the report is new; tree admins always.
  * Pictures: private bucket familytree-feedback, <reportId>/<n>.jpg, served through signed URLs.
  *
  * Reports are not written to change_log: that is the tree's edit history, shown to everyone with the
@@ -118,11 +119,14 @@ function encodePath(path: string) {
   return path.split("/").map((part) => encodeURIComponent(part)).join("/");
 }
 
-async function upload(path: string, bytes: Uint8Array, mime: string) {
+/** Stores a picture; overwrite replaces one already at the path (a marked copy). */
+async function upload(path: string, bytes: Uint8Array, mime: string, overwrite = false) {
   const { url, key } = storageEnv();
+  const headers: Record<string, string> = { Authorization: "Bearer " + key, apikey: key, "Content-Type": mime };
+  if (overwrite) headers["x-upsert"] = "true";
   const res = await fetch(`${url}/storage/v1/object/${BUCKET}/${encodePath(path)}`, {
     method: "POST",
-    headers: { Authorization: "Bearer " + key, apikey: key, "Content-Type": mime },
+    headers,
     body: bytes,
   });
   if (!res.ok) {
@@ -332,9 +336,73 @@ export async function listFeedback(pg: Client, tree: Tree, auth: Auth, body: Bod
 export async function getFeedback(pg: Client, tree: Tree, auth: Auth, body: Body) {
   const r = await loadReport(pg, tree, uuidOf(body.id, "Report"));
   requireReader(auth, r);
-  const paths = (r.image_paths as string[] | null) || [];
-  const images = await Promise.all(paths.map(async (p) => ({ url: await signedUrl(p) })));
+  const images = await signedImages((r.image_paths as string[] | null) || []);
   return { success: true, report: { ...toReport(r, true), images } };
+}
+
+function signedImages(paths: string[]) {
+  return Promise.all(paths.map(async (p) => ({ url: await signedUrl(p) })));
+}
+
+/**
+ * Correct a report's kind or text, replace its pictures with marked copies, or add pictures: the
+ * reporter while it is new, a tree admin at any status. images[]: { index (0-based in image_paths),
+ * base64, mimeType } replaces; addImages[]: { base64, mimeType } adds, up to MAX_IMAGES in all.
+ */
+export async function editFeedback(pg: Client, tree: Tree, auth: Auth, body: Body) {
+  const r = await loadReport(pg, tree, uuidOf(body.id, "Report"));
+  requireReader(auth, r);
+  if (!isAdmin(auth) && r.status !== "new") {
+    throw statusErr("Only new reports can be edited by their reporter.", 409);
+  }
+  const kind = "kind" in body ? oneOf(body.kind, KINDS, "Kind") : String(r.kind);
+  const description = "description" in body ? str(body.description) : String(r.description || "");
+  if (!description) throw statusErr("Describe the bug or idea", 400);
+  if (description.length > MAX_DESCRIPTION) {
+    throw statusErr(`The description is too long (${MAX_DESCRIPTION} characters at most)`, 400);
+  }
+  const current = (r.image_paths as string[] | null) || [];
+  const imagesIn = Array.isArray(body.images) ? body.images : [];
+  const seen = new Set<number>();
+  const replace = imagesIn.map((img) => {
+    const o = (img && typeof img === "object" ? img : {}) as Body;
+    const index = Number(o.index);
+    if (!Number.isInteger(index) || index < 0 || index >= current.length || seen.has(index)) {
+      throw statusErr("That picture is not part of this report", 400);
+    }
+    seen.add(index);
+    return { index, ...decodeImage(o.base64 ?? o.data, o.mimeType ?? o.mime) };
+  });
+  const addIn = Array.isArray(body.addImages) ? body.addImages : [];
+  if (current.length + addIn.length > MAX_IMAGES) throw statusErr(`${MAX_IMAGES} pictures at most`, 400);
+  const add = addIn.map((img) => {
+    const o = (img && typeof img === "object" ? img : {}) as Body;
+    return decodeImage(o.base64 ?? o.data, o.mimeType ?? o.mime);
+  });
+  // A marked picture overwrites the stored one at <reportId>/<n>.<ext>; the unmarked original isn't kept.
+  const paths = [...current];
+  const old: string[] = [];
+  for (const img of replace) {
+    const path = `${r.id}/${img.index + 1}.${IMAGE_TYPES[img.mime]}`;
+    await upload(path, img.bytes, img.mime, true);
+    if (paths[img.index] !== path) {
+      old.push(paths[img.index]);
+      paths[img.index] = path;
+    }
+  }
+  for (const img of add) {
+    const path = `${r.id}/${paths.length + 1}.${IMAGE_TYPES[img.mime]}`;
+    await upload(path, img.bytes, img.mime, true);
+    paths.push(path);
+  }
+  await pg.queryArray`
+    UPDATE familytree.feedback_reports
+    SET kind = ${kind}, description = ${description}, image_paths = ${paths}::text[], updated_at = now()
+    WHERE id = ${r.id}::uuid AND tree_id = ${tree.id}::uuid
+  `;
+  await removeObjects(old).catch(() => {});
+  const full = await loadReport(pg, tree, String(r.id));
+  return { success: true, report: { ...toReport(full, true), images: await signedImages(paths) } };
 }
 
 /* ---------- review ---------- */

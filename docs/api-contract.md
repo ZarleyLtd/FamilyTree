@@ -103,6 +103,7 @@ Spec: `cursor-sites-shared/feedback/FEEDBACK_REPORT.md`. Code: `supabase/functio
 | `listFeedback` | signed in: own reports; admin: all (`mine: true` for own) | `{ status?: 'all'\|status, before?, limit? }` → `{ reports[], counts, nextBefore, canReport, canReview }` (no context or page text) |
 | `getFeedback` | the reporter, an admin | `{ id }` → `{ report }` with `context`, `pageText`, `images: [{ url }]` (signed, 1 hour) |
 | `setFeedbackStatus` | admin | `{ id, status, reviewNote?, planRef?, duplicateOf? }` (`duplicateOf` required for `duplicate`) → `{ report }` |
+| `editFeedback` | admin; the reporter while `new` (else 409) | `{ id, kind?, description?, images?: [{ index, base64, mimeType }], addImages?: [{ base64, mimeType }] }` → `{ report }` as `getFeedback`. `images` replaces the stored picture at that 0-based index (a marked copy, overwriting it); `addImages` appends, 3 pictures at most in all. |
 | `deleteFeedback` | admin; the reporter while `new` (else 409) | `{ id }` → `{ success }`; deletes the pictures too |
 
 ## Actions – Phase 5

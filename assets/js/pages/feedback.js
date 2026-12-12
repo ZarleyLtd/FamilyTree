@@ -2,8 +2,9 @@
  * feedback.html: the Reports page. Bugs and ideas sent with the report button
  * (components/feedback-report.js; spec cursor-sites-shared/feedback/FEEDBACK_REPORT.md).
  * A reporter sees their own reports, their status and the reviewer's reply. A tree admin sees every
- * report of the tree, sets its status and reply, and can delete it. A reporter can delete their own
- * report while it is still New. Report text, page text and field values are data, shown escaped.
+ * report of the tree, sets its status and reply, and can edit or delete it. A reporter can edit (kind,
+ * text, marks on the pictures, added pictures) or delete their own report while it is still New.
+ * Report text, page text and field values are data, shown escaped.
  */
 window.FamilyTreeFeedback = (function () {
   'use strict';
@@ -48,6 +49,18 @@ window.FamilyTreeFeedback = (function () {
     var line = String(text || '').split('\n')[0].trim();
     return line.length > 140 ? line.slice(0, 137) + '…' : line;
   }
+  var PENS = [
+    { color: '#facc15', name: 'yellow' },
+    { color: '#e11d48', name: 'red' }
+  ];
+  var CROSS_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+
+  /** A small pen button that opens the mark view drawing in its colour. */
+  function penButton(pen) {
+    return '<button type="button" class="feedback-pen js-fb-mark" data-color="' + pen.color + '" aria-label="Draw on it in ' + pen.name + '" title="Draw in ' + pen.name + '" data-help="feedback.markSent">' +
+      '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z" fill="' + pen.color + '" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>';
+  }
+
   function safeUrl(url) {
     return /^https?:\/\//i.test(String(url || '')) ? String(url) : '';
   }
@@ -165,6 +178,98 @@ window.FamilyTreeFeedback = (function () {
     );
   }
 
+  /* ---------- editing (the reporter while New, a tree admin always) ---------- */
+
+  var marked = {}; // stored picture index -> marked JPEG data URL, sent on Save
+  var added = []; // pictures added here (JPEG data URLs), sent on Save
+
+  /**
+   * The pictures, for whoever may change the report: each stored one with the pens (shown marked once
+   * drawn on), the ones added here with the pens and Remove, and Attach while there is room.
+   */
+  function picturesHtml(r) {
+    var max = FeedbackReport.maxImages || 3;
+    var pens = PENS.map(penButton).join('');
+    var html = (r.images || []).map(function (im, i) {
+      if (!im.url) return '<span class="muted small">Picture ' + (i + 1) + ' is missing</span>';
+      var img = '<img src="' + esc(marked[i] || im.url) + '" alt="Picture ' + (i + 1) + '">';
+      return '<figure class="feedback-detail__pic' + (marked[i] ? ' is-marked' : '') + '" data-pic="s' + i + '">' +
+        (marked[i] ? '<a>' + img + '</a>' : '<a href="' + esc(im.url) + '" target="_blank" rel="noopener">' + img + '</a>') +
+        '<figcaption class="feedback-detail__pens">' + pens + '</figcaption></figure>';
+    }).join('') + added.map(function (u, i) {
+      return '<figure class="feedback-detail__pic is-new" data-pic="a' + i + '"><a><img src="' + esc(u) + '" alt="Added picture ' + (i + 1) + '"></a>' +
+        '<figcaption class="feedback-detail__pens">' + pens +
+        '<button type="button" class="feedback-pen js-fb-remove" aria-label="Remove this picture" title="Remove">' + CROSS_SVG + '</button>' +
+        '</figcaption></figure>';
+    }).join('');
+    if ((r.images || []).length + added.length < max) {
+      html += '<p class="feedback-detail__attach"><button type="button" class="btn btn--sm js-fb-attach" data-help="feedback.attach">Attach a picture</button></p>';
+    }
+    return html;
+  }
+
+  function editHtml(r) {
+    function kind(value, label) {
+      return '<label><input type="radio" name="fbEditKind" value="' + value + '"' + (r.kind === value ? ' checked' : '') + '> ' + label + '</label>';
+    }
+    return (
+      '<div class="feedback-detail__kind" role="radiogroup" aria-label="Kind" data-help="feedback.edit">' + kind('bug', 'Bug') + kind('idea', 'Idea') + '</div>' +
+      '<div class="field" data-help="feedback.edit"><label for="fbEditDesc">Description</label>' +
+      '<textarea id="fbEditDesc" rows="5" maxlength="5000">' + esc(r.description) + '</textarea></div>' +
+      '<div class="feedback-detail__images" id="fbPics" data-help="feedback.images">' + picturesHtml(r) + '</div>' +
+      '<input type="file" accept="image/*" hidden id="fbFile">'
+    );
+  }
+
+  /** A pen (draw in its colour), Remove (an added picture) or Attach a picture. */
+  function editPicture(r, btn, root) {
+    function redraw() {
+      $('#fbPics', root).innerHTML = picturesHtml(r);
+    }
+    if (btn.classList.contains('js-fb-attach')) {
+      $('#fbFile', root).click();
+      return;
+    }
+    var key = btn.closest('[data-pic]').getAttribute('data-pic');
+    var i = Number(key.slice(1));
+    var stored = key.charAt(0) === 's';
+    if (btn.classList.contains('js-fb-remove')) {
+      added.splice(i, 1);
+      redraw();
+      return;
+    }
+    var src = stored ? marked[i] || r.images[i].url : added[i];
+    FeedbackReport.markPicture(src, { color: btn.getAttribute('data-color') })
+      .then(function (u) {
+        if (!u) return;
+        if (stored) marked[i] = u;
+        else added[i] = u;
+        redraw();
+      })
+      .catch(function (e) {
+        $('#fbErr', root).textContent = e.message || 'Could not open the picture';
+      });
+  }
+
+  /** The edit to send, or null when nothing changed. Throws when the description is empty. */
+  function editBody(r, root) {
+    var description = $('#fbEditDesc', root).value.trim();
+    if (!description) throw new Error('Describe the bug or idea');
+    var checked = $('input[name="fbEditKind"]:checked', root);
+    var kind = checked ? checked.value : r.kind;
+    var images = Object.keys(marked).map(function (i) {
+      return { index: Number(i), base64: marked[i], mimeType: 'image/jpeg' };
+    });
+    var addImages = added.map(function (u) {
+      return { base64: u, mimeType: 'image/jpeg' };
+    });
+    if (kind === r.kind && description === r.description && !images.length && !addImages.length) return null;
+    var body = { id: r.id, kind: kind, description: description };
+    if (images.length) body.images = images;
+    if (addImages.length) body.addImages = addImages;
+    return body;
+  }
+
   function openReport(id, anchor) {
     API.getFeedback(id)
       .then(function (res) {
@@ -172,10 +277,14 @@ window.FamilyTreeFeedback = (function () {
         var url = safeUrl(r.url);
         var mine = me && r.reporterId && String(r.reporterId) === String(me.id);
         var mayDelete = canReview || (mine && r.status === 'new');
+        // The reporter while New, or a tree admin: the same rule as editFeedback and deleteFeedback.
+        var canEdit = mayDelete && !!(window.FeedbackReport && FeedbackReport.markPicture);
+        marked = {};
+        added = [];
         var body =
           '<p class="feedback-detail__chips">' + kindChip(r.kind) + statusChip(r.status) + ' <span class="muted small">' + esc(when(r.createdAt)) + '</span></p>' +
-          '<div class="feedback-detail__desc">' + esc(r.description) + '</div>' +
-          (r.images && r.images.length
+          (canEdit ? editHtml(r) : '<div class="feedback-detail__desc">' + esc(r.description) + '</div>') +
+          (!canEdit && r.images && r.images.length
             ? '<div class="feedback-detail__images" data-help="feedback.images">' + r.images.map(function (im, i) {
                 return im.url
                   ? '<a href="' + esc(im.url) + '" target="_blank" rel="noopener"><img src="' + esc(im.url) + '" alt="Picture ' + (i + 1) + '"></a>'
@@ -189,8 +298,8 @@ window.FamilyTreeFeedback = (function () {
           '<p class="small" id="fbErr" role="alert"></p>';
         var foot =
           (mayDelete ? '<button class="btn btn--danger" type="button" id="fbDelete" data-help="feedback.delete">Delete</button>' : '') +
-          '<button class="btn" type="button" data-close>' + (canReview ? 'Cancel' : 'Close') + '</button>' +
-          (canReview ? '<button class="btn btn--primary" type="button" id="fbSave">Save</button>' : '');
+          '<button class="btn" type="button" data-close>' + (canEdit || canReview ? 'Cancel' : 'Close') + '</button>' +
+          (canEdit || canReview ? '<button class="btn btn--primary" type="button" id="fbSave" data-help="feedback.save">Save</button>' : '');
         U.openSheet((r.kind === 'idea' ? 'Idea' : 'Bug') + ' report', body, foot, function (root) {
           var sel = $('#fbStatus', root);
           if (sel) {
@@ -201,14 +310,31 @@ window.FamilyTreeFeedback = (function () {
           var save = $('#fbSave', root);
           if (save) {
             save.onclick = function () {
-              save.disabled = true;
               $('#fbErr', root).textContent = '';
-              API.setFeedbackStatus({
-                id: r.id,
-                status: sel.value,
-                reviewNote: $('#fbNote', root).value,
-                duplicateOf: $('#fbDup', root).value.trim()
-              })
+              var work = Promise.resolve();
+              if (canEdit) {
+                var edit;
+                try {
+                  edit = editBody(r, root);
+                } catch (e) {
+                  $('#fbErr', root).textContent = e.message;
+                  return;
+                }
+                if (edit) work = API.editFeedback(edit);
+              }
+              if (canReview) {
+                var review = {
+                  id: r.id,
+                  status: sel.value,
+                  reviewNote: $('#fbNote', root).value,
+                  duplicateOf: $('#fbDup', root).value.trim()
+                };
+                work = work.then(function () {
+                  return API.setFeedbackStatus(review);
+                });
+              }
+              save.disabled = true;
+              work
                 .then(function () {
                   U.closeSheet();
                   U.brief('Saved', anchor);
@@ -219,6 +345,25 @@ window.FamilyTreeFeedback = (function () {
                   save.disabled = false;
                 });
             };
+          }
+          if (canEdit) {
+            $('#fbPics', root).addEventListener('click', function (e) {
+              var b = e.target.closest('.js-fb-mark, .js-fb-remove, .js-fb-attach');
+              if (b) editPicture(r, b, root);
+            });
+            $('#fbFile', root).addEventListener('change', function (e) {
+              var file = e.target.files && e.target.files[0];
+              e.target.value = '';
+              if (!file) return;
+              FeedbackReport.compressPicture(file)
+                .then(function (u) {
+                  added.push(u);
+                  $('#fbPics', root).innerHTML = picturesHtml(r);
+                })
+                .catch(function (err) {
+                  $('#fbErr', root).textContent = err.message || 'Could not read the picture';
+                });
+            });
           }
           var del = $('#fbDelete', root);
           if (del) {

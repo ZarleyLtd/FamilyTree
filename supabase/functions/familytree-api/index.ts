@@ -847,6 +847,8 @@ async function handle(req: Request) {
         return await asMut(pg, body, FB.getFeedback);
       case "setFeedbackStatus":
         return await asMut(pg, body, FB.setFeedbackStatus);
+      case "editFeedback":
+        return await asMut(pg, body, FB.editFeedback);
       case "deleteFeedback":
         return await asMut(pg, body, FB.deleteFeedback);
       default:
