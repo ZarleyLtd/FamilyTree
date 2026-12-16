@@ -1,4 +1,4 @@
-var CACHE = 'familytree-shell-v7';
+var CACHE = 'familytree-shell-v8';
 var SHELL = [
   './',
   './index.html',
