@@ -4,11 +4,10 @@
 import { Client } from "https://deno.land/x/postgres@v0.19.3/mod.ts";
 import { phrase, relate, type KinGraph, type KinPerson } from "./kinship.ts";
 
-export function statusErr(message: string, status: number) {
-  const err = new Error(message) as Error & { status?: number };
-  err.status = status;
-  return err;
-}
+import { diff, isEmpty, snapshot, type Snapshot } from "./structure.ts";
+import { inTx, lockTree, statusErr } from "./util.ts";
+
+export { statusErr };
 
 const MONTHS: Record<string, number> = {
   jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4,
@@ -21,7 +20,7 @@ function pad(n: number) {
   return n < 10 ? "0" + n : String(n);
 }
 
-function yearFromSort(v: unknown): number | null {
+export function yearFromSort(v: unknown): number | null {
   if (v == null || v === "") return null;
   if (v instanceof Date && !Number.isNaN(v.getTime())) return v.getUTCFullYear();
   const m = String(v).match(/(\d{4})/);
@@ -140,7 +139,7 @@ export function parseGenDate(raw: unknown): ParsedDate | null {
   return { text: original, sort: null, qualifier: "unknown", end: null };
 }
 
-function livingAgeLimit(tree: Record<string, unknown>) {
+export function livingAgeLimit(tree: Record<string, unknown>) {
   let settings: Record<string, unknown> = {};
   const raw = tree.settings;
   if (raw && typeof raw === "object") settings = raw as Record<string, unknown>;
@@ -183,7 +182,7 @@ export function personSummary(row: Record<string, unknown>, limit: number) {
   };
 }
 
-function displayName(row: Record<string, unknown>) {
+export function displayName(row: Record<string, unknown>) {
   return [row.given_names, row.surname].filter(Boolean).join(" ").trim() || "Unknown";
 }
 
@@ -197,6 +196,30 @@ function json(v: unknown) {
   return JSON.stringify(v ?? null);
 }
 
+/** The tree's family links as they were when the current change began. */
+const pendingLinks = new WeakMap<Client, { treeId: string; snap: Snapshot }>();
+
+export async function trackLinks(pg: Client, treeId: string) {
+  pendingLinks.set(pg, { treeId, snap: await snapshot(pg, treeId) });
+}
+
+/** Wrap a change to family links: one transaction, one at a time per tree, and undoable (see writeLog). */
+function linked<A extends { contributor: Record<string, unknown> }, T>(
+  fn: (pg: Client, tree: Record<string, unknown>, auth: A, body: Record<string, unknown>) => Promise<T>,
+) {
+  return (pg: Client, tree: Record<string, unknown>, auth: A, body: Record<string, unknown>) =>
+    inTx(pg, async () => {
+      await lockTree(pg, String(tree.id));
+      await trackLinks(pg, String(tree.id));
+      try {
+        return await fn(pg, tree, auth, body);
+      } finally {
+        pendingLinks.delete(pg);
+      }
+    });
+}
+
+/** Adds the row and returns its id. Family links changed since the last row are stored in after._links. */
 export async function writeLog(
   pg: Client,
   opts: {
@@ -211,7 +234,15 @@ export async function writeLog(
     after?: unknown;
   },
 ) {
-  await pg.queryArray`
+  let after = opts.after ?? null;
+  const pending = pendingLinks.get(pg);
+  if (pending && pending.treeId === opts.treeId) {
+    const now = await snapshot(pg, opts.treeId);
+    const links = diff(pending.snap, now);
+    if (!isEmpty(links)) after = { ...(after as Record<string, unknown> | null), _links: links };
+    pending.snap = now;
+  }
+  const r = await pg.queryObject<{ id: unknown }>`
     INSERT INTO familytree.change_log
       (tree_id, actor_id, actor_name, action, target_type, target_id, summary, before, after)
     VALUES (
@@ -223,9 +254,65 @@ export async function writeLog(
       ${opts.targetId}::uuid,
       ${opts.summary},
       ${json(opts.before ?? null)}::jsonb,
-      ${json(opts.after ?? null)}::jsonb
+      ${json(after)}::jsonb
     )
+    RETURNING id
   `;
+  return Number(r.rows[0].id);
+}
+
+export type Vital = { dateText: string | null; placeText: string | null } | null;
+export type Vitals = { birth: Vital; death: Vital };
+
+export async function loadVitals(pg: Client, personId: string): Promise<Vitals> {
+  const r = await pg.queryObject<Record<string, unknown>>`
+    SELECT type, date_text, place_text FROM familytree.events
+    WHERE person_id = ${personId}::uuid AND type IN ('birth', 'death') AND deleted_at IS NULL
+    ORDER BY created_at
+  `;
+  const get = (type: string): Vital => {
+    const e = r.rows.find((x) => x.type === type);
+    return e
+      ? { dateText: e.date_text ? String(e.date_text) : null, placeText: e.place_text ? String(e.place_text) : null }
+      : null;
+  };
+  return { birth: get("birth"), death: get("death") };
+}
+
+/** Undo only: make the birth or death exactly this, or absent. Brings a deleted event back rather than copying it. */
+export async function setVital(
+  pg: Client,
+  treeId: string,
+  personId: string,
+  actor: string,
+  type: "birth" | "death",
+  v: Vital,
+) {
+  if (!v) {
+    await pg.queryArray`
+      UPDATE familytree.events SET deleted_at = now(), updated_by = ${actor}
+      WHERE person_id = ${personId}::uuid AND type = ${type} AND deleted_at IS NULL
+    `;
+    return;
+  }
+  const back = await pg.queryObject<Record<string, unknown>>`
+    SELECT id FROM familytree.events e
+    WHERE person_id = ${personId}::uuid AND type = ${type} AND deleted_at IS NOT NULL
+      AND date_text IS NOT DISTINCT FROM ${v.dateText}::text
+      AND place_text IS NOT DISTINCT FROM ${v.placeText}::text
+      AND NOT EXISTS (
+        SELECT 1 FROM familytree.events x
+        WHERE x.person_id = e.person_id AND x.type = e.type AND x.deleted_at IS NULL
+      )
+    ORDER BY deleted_at DESC LIMIT 1
+  `;
+  if (back.rows[0]) {
+    await pg.queryArray`
+      UPDATE familytree.events SET deleted_at = NULL, updated_by = ${actor} WHERE id = ${back.rows[0].id}::uuid
+    `;
+    return;
+  }
+  await upsertVital(pg, treeId, personId, actor, type, { dateText: v.dateText || "", placeText: v.placeText || "" });
 }
 
 export async function loadPerson(pg: Client, treeId: string, id: string) {
@@ -496,6 +583,7 @@ export async function getPerson(
       id: n.id,
       kind: n.kind,
       body: n.body,
+      done: n.done_at != null,
       createdBy: n.created_by,
       createdAt: n.created_at,
     })),
@@ -545,8 +633,7 @@ export async function createPerson(
   const actor = String(auth.contributor.display_name);
   const birth = eventInput(body.birth);
   const death = input.isLiving === false ? eventInput(body.death) : null;
-  await pg.queryArray`BEGIN`;
-  try {
+  return await inTx(pg, async () => {
     const ins = await pg.queryObject<Record<string, unknown>>`
       INSERT INTO familytree.persons (
         tree_id, given_names, surname, birth_surname, nickname, suffix, sex, is_living, bio, created_by, updated_by
@@ -592,16 +679,8 @@ export async function createPerson(
       summary: `Added ${displayName(after || person)}` + (birth && birth.dateText ? ` (b. ${birth.dateText})` : ""),
       after,
     });
-    await pg.queryArray`COMMIT`;
     return { person: personSummary(after || person, livingAgeLimit(tree)) };
-  } catch (e) {
-    try {
-      await pg.queryArray`ROLLBACK`;
-    } catch {
-      /* ignore */
-    }
-    throw e;
-  }
+  });
 }
 
 async function upsertVital(
@@ -658,9 +737,13 @@ export async function updatePerson(
   const before = await loadPerson(pg, String(tree.id), id);
   if (!before) throw statusErr("Person not found", 404);
   const input = personInput(body);
+  // The form doesn't show these two, so an edit without them must not clear them.
+  const sent = (body.person && typeof body.person === "object" ? body.person : body) as Record<string, unknown>;
+  if (sent.suffix === undefined) input.suffix = before.suffix ? String(before.suffix) : null;
+  if (sent.bio === undefined) input.bio = before.bio ? String(before.bio) : null;
   const actor = String(auth.contributor.display_name);
-  await pg.queryArray`BEGIN`;
-  try {
+  return await inTx(pg, async () => {
+    const vitalsBefore = await loadVitals(pg, id);
     await pg.queryArray`
       UPDATE familytree.persons SET
         given_names = ${input.givenNames},
@@ -692,19 +775,11 @@ export async function updatePerson(
       targetType: "persons",
       targetId: id,
       summary: `Updated ${displayName(after || before)}`,
-      before,
-      after,
+      before: { ...before, _vitals: vitalsBefore },
+      after: { ...after, _vitals: await loadVitals(pg, id) },
     });
-    await pg.queryArray`COMMIT`;
     return { person: personSummary(after || before, livingAgeLimit(tree)) };
-  } catch (e) {
-    try {
-      await pg.queryArray`ROLLBACK`;
-    } catch {
-      /* ignore */
-    }
-    throw e;
-  }
+  });
 }
 
 export async function deletePerson(
@@ -933,7 +1008,7 @@ async function loadSiblingsForPerson(
   return out;
 }
 
-export async function createFamily(
+export const createFamily = linked(async function (
   pg: Client,
   tree: Record<string, unknown>,
   auth: { contributor: Record<string, unknown> },
@@ -973,9 +1048,9 @@ export async function createFamily(
     after: fam,
   });
   return { family: { id: fam.id, partner1Id: fam.partner1_id, partner2Id: fam.partner2_id, relationshipType: fam.relationship_type } };
-}
+});
 
-export async function updateFamily(
+export const updateFamily = linked(async function (
   pg: Client,
   tree: Record<string, unknown>,
   auth: { contributor: Record<string, unknown> },
@@ -1013,9 +1088,9 @@ export async function updateFamily(
     after: upd.rows[0],
   });
   return { family: upd.rows[0] };
-}
+});
 
-export async function deleteFamily(
+export const deleteFamily = linked(async function (
   pg: Client,
   tree: Record<string, unknown>,
   auth: { contributor: Record<string, unknown> },
@@ -1044,9 +1119,17 @@ export async function deleteFamily(
     before: before.rows[0],
   });
   return { ok: true };
+});
+
+async function requireFamily(pg: Client, treeId: string, familyId: string) {
+  const r = await pg.queryObject`
+    SELECT id FROM familytree.families
+    WHERE id = ${familyId}::uuid AND tree_id = ${treeId}::uuid AND deleted_at IS NULL LIMIT 1
+  `;
+  if (!r.rows[0]) throw statusErr("Family not found", 404);
 }
 
-export async function addChild(
+export const addChild = linked(async function (
   pg: Client,
   tree: Record<string, unknown>,
   auth: { contributor: Record<string, unknown> },
@@ -1092,9 +1175,9 @@ export async function addChild(
     after: { familyId, childId, relationType: rel },
   });
   return { ok: true, childId, familyId };
-}
+});
 
-export async function removeChild(
+export const removeChild = linked(async function (
   pg: Client,
   tree: Record<string, unknown>,
   auth: { contributor: Record<string, unknown> },
@@ -1102,6 +1185,7 @@ export async function removeChild(
 ) {
   const familyId = String(body.familyId || "");
   const childId = String(body.childId || "");
+  await requireFamily(pg, String(tree.id), familyId);
   await pg.queryArray`
     DELETE FROM familytree.family_children
     WHERE family_id = ${familyId}::uuid AND child_id = ${childId}::uuid
@@ -1117,9 +1201,9 @@ export async function removeChild(
     before: { familyId, childId },
   });
   return { ok: true };
-}
+});
 
-export async function reorderChildren(
+export const reorderChildren = linked(async function (
   pg: Client,
   tree: Record<string, unknown>,
   auth: { contributor: Record<string, unknown> },
@@ -1127,6 +1211,7 @@ export async function reorderChildren(
 ) {
   const familyId = String(body.familyId || "");
   const ids = Array.isArray(body.childIds) ? body.childIds.map(String) : [];
+  await requireFamily(pg, String(tree.id), familyId);
   for (let i = 0; i < ids.length; i++) {
     await pg.queryArray`
       UPDATE familytree.family_children SET seq = ${i}
@@ -1144,7 +1229,7 @@ export async function reorderChildren(
     after: { childIds: ids },
   });
   return { ok: true };
-}
+});
 
 async function ensurePersonFromParentArg(
   pg: Client,
@@ -1163,7 +1248,7 @@ async function ensurePersonFromParentArg(
   return loaded;
 }
 
-export async function addParentToPerson(
+export const addParentToPerson = linked(async function (
   pg: Client,
   tree: Record<string, unknown>,
   auth: { contributor: Record<string, unknown> },
@@ -1243,7 +1328,7 @@ export async function addParentToPerson(
     after: { familyId, parentId: parent.id },
   });
   return { familyId, parentId: parent.id };
-}
+});
 
 async function parentFamilyLink(
   pg: Client,
@@ -1334,7 +1419,7 @@ function replacedPartners(
 /**
  * Unlink one parent from this child only. Siblings keep the original family.
  */
-export async function removeParentFromPerson(
+export const removeParentFromPerson = linked(async function (
   pg: Client,
   tree: Record<string, unknown>,
   auth: { contributor: Record<string, unknown> },
@@ -1389,12 +1474,12 @@ export async function removeParentFromPerson(
     after: { familyId: nextFamilyId, parentId: remainingId },
   });
   return { ok: true, familyId: nextFamilyId };
-}
+});
 
 /**
  * Replace one parent of this child only. Siblings keep the original parent.
  */
-export async function replaceParentOfPerson(
+export const replaceParentOfPerson = linked(async function (
   pg: Client,
   tree: Record<string, unknown>,
   auth: { contributor: Record<string, unknown> },
@@ -1457,7 +1542,7 @@ export async function replaceParentOfPerson(
     after: { familyId: nextFamilyId, parentId: newParentId },
   });
   return { familyId: nextFamilyId, parentId: newParentId };
-}
+});
 
 export async function createEvent(
   pg: Client,
@@ -1622,7 +1707,7 @@ type TreeIndex = {
   byPartner: Map<string, string[]>;
 };
 
-async function loadIndex(pg: Client, treeId: string): Promise<TreeIndex> {
+export async function loadIndex(pg: Client, treeId: string): Promise<TreeIndex> {
   const persons = await pg.queryObject<Record<string, unknown>>`
     SELECT p.*, med.public_url AS thumb_url
     FROM familytree.persons p

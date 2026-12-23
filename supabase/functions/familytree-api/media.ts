@@ -245,12 +245,14 @@ async function putObject(path: string, bytes: Uint8Array, mime: string) {
   return url + "/storage/v1/object/public/familytree/" + path;
 }
 
-async function deleteObject(path: string) {
+export async function deleteObject(path: string) {
   const { url, key } = storageEnv();
-  await fetch(objectUrl(url, path, "DELETE"), {
+  const res = await fetch(objectUrl(url, path, "DELETE"), {
     method: "DELETE",
     headers: { Authorization: "Bearer " + key, apikey: key },
   });
+  await res.text();
+  return res.ok || res.status === 404;
 }
 
 function shape(row: Record<string, unknown>, linkRows: Record<string, unknown>[]): MediaItem {
@@ -318,7 +320,7 @@ async function linksFor(pg: Client, treeId: string, mediaIds: string[]) {
   return r.rows.filter((row) => want.has(String(row.media_id)));
 }
 
-async function loadItem(pg: Client, treeId: string, mediaId: string) {
+export async function loadItem(pg: Client, treeId: string, mediaId: string) {
   const r = await pg.queryObject<Record<string, unknown>>`
     SELECT * FROM familytree.media
     WHERE id = ${mediaId}::uuid AND tree_id = ${treeId}::uuid AND deleted_at IS NULL
@@ -447,6 +449,56 @@ async function upsertLink(
   }
   if (link.targetType === "person") {
     await applyPrimary(pg, mediaId, link.targetId, link.isPrimary);
+  }
+}
+
+type LinkShape = { targetType: string; targetId: string; isPrimary?: boolean; region?: unknown };
+const linkKey = (l: LinkShape) => l.targetType + "|" + l.targetId;
+const linkText = (l: LinkShape | undefined) => {
+  if (!l) return "";
+  const r = asRegion(l.region);
+  return [linkKey(l), !!l.isPrimary, r ? [r.x, r.y, r.w, r.h].join() : ""].join("|");
+};
+
+/** Undo the links one change made: people tagged, faces boxed, profile photo set. */
+export async function restoreLinks(
+  pg: Client,
+  treeId: string,
+  mediaId: string,
+  now: Record<string, unknown>,
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+) {
+  const index = (o: Record<string, unknown>) =>
+    new Map(((o.links as LinkShape[]) || []).map((l) => [linkKey(l), l] as [string, LinkShape]));
+  const b = index(before);
+  const a = index(after);
+  const n = index(now);
+  for (const key of new Set([...b.keys(), ...a.keys()])) {
+    if (linkText(b.get(key)) === linkText(a.get(key))) continue;
+    if (linkText(n.get(key)) !== linkText(a.get(key))) {
+      throw statusErr("The people on this photo have been changed again since. Undo the later change first.", 409);
+    }
+    const was = b.get(key);
+    const { targetType, targetId } = (was || a.get(key))!;
+    if (targetType === "person" && !was) await applyPrimary(pg, mediaId, targetId, false);
+    if (!was) {
+      await pg.queryArray`
+        DELETE FROM familytree.media_links
+        WHERE media_id = ${mediaId}::uuid AND target_type = ${targetType} AND target_id = ${targetId}::uuid
+      `;
+      continue;
+    }
+    await assertTarget(pg, treeId, targetType, targetId);
+    await upsertLink(pg, mediaId, { targetType, targetId, isPrimary: !!was.isPrimary, region: asRegion(was.region) });
+  }
+  // Setting a profile photo replaced another one: put that back.
+  const prev = before._profile as { personId: string; mediaId: string } | undefined;
+  if (prev) {
+    const ok = await pg.queryObject`
+      SELECT id FROM familytree.media WHERE id = ${prev.mediaId}::uuid AND tree_id = ${treeId}::uuid AND deleted_at IS NULL
+    `;
+    if (ok.rows[0]) await applyPrimary(pg, prev.mediaId, prev.personId, true);
   }
 }
 
@@ -651,6 +703,14 @@ export async function linkMedia(
     ? existing.isPrimary
     : false;
   const actor = actorName(auth);
+  let profile: { personId: string; mediaId: string } | undefined;
+  if (isPrimary && targetType === "person") {
+    const p = await pg.queryObject<Record<string, unknown>>`
+      SELECT profile_media_id FROM familytree.persons WHERE id = ${targetId}::uuid
+    `;
+    const old = p.rows[0]?.profile_media_id;
+    if (old && String(old) !== mediaId) profile = { personId: targetId, mediaId: String(old) };
+  }
   await pg.queryArray`BEGIN`;
   try {
     await upsertLink(pg, mediaId, { targetType, targetId, isPrimary, region });
@@ -668,7 +728,7 @@ export async function linkMedia(
       targetType: "media",
       targetId: mediaId,
       summary,
-      before,
+      before: { ...before, _profile: profile },
       after,
     });
     await pg.queryArray`COMMIT`;

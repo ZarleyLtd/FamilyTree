@@ -10,15 +10,16 @@
  * so the schema does not need to be in the project's exposed-API list.
  */
 import { Client } from "https://deno.land/x/postgres@v0.19.3/mod.ts";
-import bcrypt from "https://esm.sh/bcryptjs@2.4.3";
 import * as G from "./genealogy.ts";
 import * as M from "./media.ts";
 import * as FB from "./feedback.ts";
+import * as AD from "./admin.ts";
+import * as H from "./history.ts";
+import * as R from "./research.ts";
+import { mergePersons } from "./merge.ts";
+import { checkPassword, hashPassword, randomCode, sha256Hex, statusErr } from "./util.ts";
 
-const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const SESSION_DAYS = 90;
-const BCRYPT_COST = 10;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -65,13 +66,6 @@ function errMsg(e: unknown): string {
   }
 }
 
-function randomCode(len = 6) {
-  let s = "";
-  const bytes = crypto.getRandomValues(new Uint8Array(len));
-  for (let i = 0; i < len; i++) s += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
-  return s;
-}
-
 function randomToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -88,19 +82,6 @@ function normHandle(value: unknown) {
 function slugify(value: string) {
   const s = value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   return s || "family";
-}
-
-async function sha256Hex(text: string) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-function hashPassword(password: string) {
-  return bcrypt.hashSync(password, BCRYPT_COST);
-}
-
-function checkPassword(password: string, hash: string) {
-  return bcrypt.compareSync(password, hash);
 }
 
 async function readJsonBody(req: Request): Promise<Record<string, unknown>> {
@@ -153,12 +134,6 @@ function publicContributor(row: Record<string, unknown>) {
     role: row.role,
     selfPersonId: row.self_person_id ?? null,
   };
-}
-
-function statusErr(message: string, status: number) {
-  const err = new Error(message) as Error & { status?: number };
-  err.status = status;
-  return err;
 }
 
 async function findTree(pg: Client, treeCode: unknown) {
@@ -583,10 +558,16 @@ async function whoAmI(pg: Client, body: Record<string, unknown>) {
   return ok(publicContributor(auth.contributor));
 }
 
-async function unlockAdmin(pg: Client, body: Record<string, unknown>) {
+async function unlockAdmin(pg: Client, req: Request, body: Record<string, unknown>) {
+  if (!rateOk("unlock:" + clientIp(req), 10, 15 * 60 * 1000)) {
+    return fail("Too many attempts. Try again later.", 429);
+  }
   const tree = await requireTree(pg, body.treeCode);
   const auth = await requireSession(pg, body.sessionToken, String(tree.id));
   if (auth.contributor.role === "admin") return ok({ ok: true, role: "admin" });
+  if (!rateOk("unlock-c:" + String(auth.contributor.id), 8, 15 * 60 * 1000)) {
+    return fail("Too many attempts. Try again later.", 429);
+  }
   const adminCode = normCode(body.adminCode);
   if (!adminCode) return fail("Admin code is required");
   if (!checkPassword(adminCode, String(tree.admin_code_hash))) {
@@ -596,84 +577,6 @@ async function unlockAdmin(pg: Client, body: Record<string, unknown>) {
     UPDATE familytree.contributors SET role = 'admin' WHERE id = ${auth.contributor.id}::uuid
   `;
   return ok({ ok: true, role: "admin" });
-}
-
-async function issueInvite(pg: Client, body: Record<string, unknown>) {
-  const tree = await requireTree(pg, body.treeCode);
-  const auth = await requireSession(pg, body.sessionToken, String(tree.id));
-  if (auth.contributor.role !== "admin") return fail("Admin only", 403);
-  const purpose = String(body.purpose || "register");
-  if (purpose !== "register" && purpose !== "reset") return fail("purpose must be register or reset");
-  const label = String(body.label || "").trim() || null;
-  // Only a reset code names a contributor; a register invite gets one when it is claimed.
-  const contributorId = purpose === "reset" ? String(body.contributorId || "").trim() : null;
-  if (purpose === "reset") {
-    if (!contributorId) return fail("contributorId is required for a reset code");
-    const c = UUID_RE.test(contributorId)
-      ? await pg.queryObject<{ disabled_at: unknown }>`
-        SELECT disabled_at FROM familytree.contributors
-        WHERE id = ${contributorId}::uuid AND tree_id = ${tree.id}::uuid
-        LIMIT 1
-      `
-      : null;
-    if (!c || !c.rows[0]) return fail("Contributor not found", 404);
-    if (c.rows[0].disabled_at) return fail("This contributor has been disabled", 403);
-  }
-  const code = randomCode(8);
-  const codeHash = await sha256Hex(code);
-  const hours = purpose === "reset" ? 24 : 30 * 24;
-  const ins = await pg.queryObject<Record<string, unknown>>`
-    INSERT INTO familytree.invites
-      (tree_id, purpose, code_hash, label, contributor_id, created_by, expires_at)
-    VALUES (
-      ${tree.id}::uuid,
-      ${purpose},
-      ${codeHash},
-      ${label},
-      ${contributorId}::uuid,
-      ${auth.contributor.id}::uuid,
-      now() + (${String(hours)} || ' hours')::interval
-    )
-    RETURNING id, purpose, label, expires_at
-  `;
-  const data = ins.rows[0];
-  return ok({ code, expiresAt: data.expires_at, invite: data });
-}
-
-async function listInvites(pg: Client, body: Record<string, unknown>) {
-  const tree = await requireTree(pg, body.treeCode);
-  const auth = await requireSession(pg, body.sessionToken, String(tree.id));
-  if (auth.contributor.role !== "admin") return fail("Admin only", 403);
-  const r = await pg.queryObject<Record<string, unknown>>`
-    SELECT id, purpose, label, expires_at, used_at, created_at, contributor_id
-    FROM familytree.invites
-    WHERE tree_id = ${tree.id}::uuid AND used_at IS NULL AND expires_at > now()
-    ORDER BY created_at DESC
-  `;
-  return ok({ invites: r.rows });
-}
-
-async function listContributors(pg: Client, body: Record<string, unknown>) {
-  const tree = await requireTree(pg, body.treeCode);
-  const auth = await requireSession(pg, body.sessionToken, String(tree.id));
-  if (auth.contributor.role !== "admin") return fail("Admin only", 403);
-  const r = await pg.queryObject<Record<string, unknown>>`
-    SELECT id, handle, display_name, role, disabled_at, last_seen_at, created_at
-    FROM familytree.contributors
-    WHERE tree_id = ${tree.id}::uuid
-    ORDER BY lower(display_name), handle
-  `;
-  return ok({
-    contributors: r.rows.map((c) => ({
-      id: c.id,
-      handle: c.handle,
-      displayName: c.display_name,
-      role: c.role,
-      disabled: !!c.disabled_at,
-      lastSeenAt: c.last_seen_at,
-      createdAt: c.created_at,
-    })),
-  });
 }
 
 async function stats(pg: Client, body: Record<string, unknown>) {
@@ -779,6 +682,8 @@ async function recentChanges(pg: Client, body: Record<string, unknown>) {
     SELECT id, actor_id, actor_name, action, target_type, target_id, summary, created_at
     FROM familytree.change_log
     WHERE tree_id = ${tree.id}::uuid
+      -- Admin matters: anyone with the family link can read this list.
+      AND target_type NOT IN ('contributors', 'invites', 'trees', 'purge')
     ORDER BY created_at DESC
     LIMIT ${limit}
   `;
@@ -868,13 +773,53 @@ async function handle(req: Request) {
       case "whoAmI":
         return await whoAmI(pg, body);
       case "unlockAdmin":
-        return await unlockAdmin(pg, body);
+        return await unlockAdmin(pg, req, body);
       case "issueInvite":
-        return await issueInvite(pg, body);
+        return await asMut(pg, body, AD.issueInvite);
       case "listInvites":
-        return await listInvites(pg, body);
+        return await asMut(pg, body, AD.listInvites);
       case "listContributors":
-        return await listContributors(pg, body);
+        return await asMut(pg, body, AD.listContributors);
+      case "updateContributor":
+        return await asMut(pg, body, AD.updateContributor);
+      case "revokeSessions":
+        return await asMut(pg, body, AD.revokeSessions);
+      case "revokeInvite":
+        return await asMut(pg, body, AD.revokeInvite);
+      case "rotateCodes":
+        return await asMut(pg, body, AD.rotateCodes);
+      case "getTreeSettings":
+        return await asMut(pg, body, AD.getTreeSettings);
+      case "updateTreeSettings":
+        return await asMut(pg, body, AD.updateTreeSettings);
+      case "changeLog":
+        return await asMut(pg, body, H.changeLog);
+      case "revertChange":
+        return await asMut(pg, body, H.revertChange);
+      case "listDeleted":
+        return await asMut(pg, body, H.listDeleted);
+      case "restoreDeleted":
+        return await asMut(pg, body, H.restoreDeleted);
+      case "purgeDeleted":
+        return await asMut(pg, body, H.purgeDeleted);
+      case "updateNote":
+        return await asMut(pg, body, R.updateNote);
+      case "deleteNote":
+        return await asMut(pg, body, R.deleteNote);
+      case "dismissDuplicate":
+        return await asMut(pg, body, R.dismissDuplicate);
+      case "mergePersons":
+        return await asMut(pg, body, mergePersons);
+      case "pulse":
+        return await asRead(pg, body, H.pulse);
+      case "listTodos":
+        return await asRead(pg, body, R.listTodos);
+      case "treeCheck":
+        return await asRead(pg, body, R.treeCheck);
+      case "findDuplicates":
+        return await asRead(pg, body, R.findDuplicates);
+      case "findMatches":
+        return await asRead(pg, body, R.findMatches);
       case "stats":
         return await stats(pg, body);
       case "recentChanges":
