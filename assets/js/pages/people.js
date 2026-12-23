@@ -251,7 +251,7 @@ window.FamilyTreePeople = (function () {
               location.href = 'person.html?id=' + data.person.id + '&new=1';
             })
             .catch(function (e) {
-              U.brief(e.message || 'Could not save');
+              U.saveFailed(e);
             });
         }
       });

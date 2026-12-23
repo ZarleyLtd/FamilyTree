@@ -1,4 +1,4 @@
-var CACHE = 'familytree-shell-v10';
+var CACHE = 'familytree-shell-v11';
 var SHELL = [
   './',
   './index.html',
@@ -8,6 +8,8 @@ var SHELL = [
   './gallery.html',
   './admin.html',
   './feedback.html',
+  './history.html',
+  './research.html',
   './manifest.json',
   './assets/css/style.css',
   './assets/css/brief-message.css',
@@ -37,21 +39,26 @@ var SHELL = [
   './assets/js/utils/layout-pedigree.js',
   './assets/js/utils/tree-access.js',
   './assets/js/utils/working-indicator.js',
+  './assets/js/components/code-sheet.js',
   './assets/js/components/contextual-help.js',
   './assets/js/components/descendants-chart.js',
   './assets/js/components/fan-chart.js',
   './assets/js/components/feedback-report.js',
   './assets/js/components/jp-logo.js',
   './assets/js/components/lightbox.js',
+  './assets/js/components/live-refresh.js',
   './assets/js/components/media-uploader.js',
+  './assets/js/components/merge-sheet.js',
   './assets/js/components/pedigree-chart.js',
   './assets/js/components/shell.js',
   './assets/js/pages/admin.js',
   './assets/js/pages/feedback.js',
   './assets/js/pages/gallery.js',
+  './assets/js/pages/history.js',
   './assets/js/pages/home.js',
   './assets/js/pages/people.js',
   './assets/js/pages/person.js',
+  './assets/js/pages/research.js',
   './assets/js/pages/tree.js',
   './assets/js/vendor/modern-screenshot.js',
   './assets/js/main.js'
@@ -77,6 +84,8 @@ self.addEventListener('fetch', function (event) {
   var url = new URL(event.request.url);
   if (url.origin !== self.location.origin || event.request.method !== 'GET') return;
   event.respondWith(fetch(event.request).then(function (response) {
+    // An invite or reset link has a one-time code in its address: don't keep it on the device.
+    if (url.searchParams.has('invite') || url.searchParams.has('reset')) return response;
     var copy = response.clone();
     caches.open(CACHE).then(function (cache) { cache.put(event.request, copy); });
     return response;

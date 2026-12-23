@@ -77,7 +77,7 @@ window.FamilyTreeHome = (function () {
               location.href = 'index.html?t=' + encodeURIComponent(data.shareCode);
             };
             $('#goReg').onclick = function () {
-              location.href = 'index.html?t=' + encodeURIComponent(data.shareCode) + '&register=1';
+              location.href = 'index.html?t=' + encodeURIComponent(data.shareCode) + '&invite=' + encodeURIComponent(data.inviteCode);
             };
           })
           .catch(function (e) {
@@ -223,6 +223,8 @@ window.FamilyTreeHome = (function () {
       statisticsCard(stats) +
       onThisDayCard(today) +
       '</div>' +
+      '<section class="card" data-help="home.research"><div class="card__head"><h2>Research</h2><a class="btn btn--sm" href="research.html">Open</a></div>' +
+      '<p class="muted small" style="margin:0">Things still to find out, gaps and dates to check, and people who may be in the tree twice.</p></section>' +
       '<button class="fab" id="fabAdd" aria-label="Add person" title="Add person" data-help="home.fab">+</button>';
 
     function addPerson(prefill) {
@@ -239,7 +241,7 @@ window.FamilyTreeHome = (function () {
               location.href = 'person.html?id=' + data.person.id + '&new=1';
             })
             .catch(function (e) {
-              U.brief(e.message || 'Could not save');
+              U.saveFailed(e);
             });
         }
       });
@@ -342,6 +344,18 @@ window.FamilyTreeHome = (function () {
       U.esc(when) + '</span></div>' + html + '</section>';
   }
 
+  // A link with a code in it: take the code out of the address before anything else can store or send it.
+  function takeCodes() {
+    var url = new URL(location.href);
+    var out = {};
+    ['invite', 'reset', 'handle'].forEach(function (k) {
+      out[k] = (url.searchParams.get(k) || '').trim();
+      url.searchParams.delete(k);
+    });
+    if (out.invite || out.reset) history.replaceState(history.state, '', url.pathname + url.search);
+    return out;
+  }
+
   function init() {
     A = window.TreeAccess;
     API = window.FamilyTreeAPI;
@@ -349,6 +363,7 @@ window.FamilyTreeHome = (function () {
     F = window.Formatters;
     bindCopy();
     A.captureShareCode();
+    var codes = takeCodes();
     var code = A.getShareCode();
     if (!code) {
       API.status()
@@ -373,9 +388,7 @@ window.FamilyTreeHome = (function () {
           })
         ]).then(function (rest) {
           renderHome(tree, rest[0] || {}, (rest[1] && rest[1].changes) || [], me, rest[2] || { items: [] });
-          if (new URLSearchParams(location.search).get('register') === '1' && !me) {
-            U.openRegisterSheet();
-          }
+          U.openCodeFromLink(codes);
         });
       })
       .catch(function (e) {

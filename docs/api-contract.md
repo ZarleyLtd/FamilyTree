@@ -37,7 +37,7 @@ Living-person detail is only returned when `treeCode` is valid (which is every n
 | `listPersons` | GET | `{ q?, surname?, living?, hasPhoto?, limit?, offset? }` → `{ persons: PersonSummary[] }` |
 | `getPerson` | GET | `{ id }` → `{ person, events, parents: Family[], families: Family[] (with children), siblings: PersonSummary[] (each with `kind`: `full` \| `half`), media, notes }` |
 | `createPerson` | POST | `{ person: {...}, birth?: EventInput, death?: EventInput }` → `{ person }` |
-| `updatePerson` | POST | `{ id, patch }` |
+| `updatePerson` | POST | `{ id, person, birth?, death? }`. `bio` and `suffix` keep their value when they are not sent |
 | `deletePerson` | POST | `{ id }` (soft) |
 | `createFamily` | POST | `{ partner1Id?, partner2Id?, relationshipType?, marriage?: EventInput }` → `{ family }`. If both partners are set and that couple already exists, the existing family is returned (relationship may be upgraded; a marriage event is added only if none exists). |
 | `updateFamily` | POST | `{ id, patch }` |
@@ -61,7 +61,7 @@ Living-person detail is only returned when `treeCode` is valid (which is every n
 |--------|--------|---------|
 | `uploadMedia` | POST | `{ base64, mimeType, kind, title?, caption?, dateText?, placeText?, width?, height?, links?: [{targetType,targetId,isPrimary,region?}] }` → `{ media }`; JPEG/PNG/WebP, max 150 KB. Stored at `trees/<tree_id>/media/<uuid>.jpg` |
 | `updateMedia` | POST | `{ id, patch }` title, caption, kind, dateText, placeText |
-| `deleteMedia` | POST | `{ id }` (soft; file removed on admin purge) |
+| `deleteMedia` | POST | `{ id }` (soft; the file goes with `purgeDeleted`) |
 | `linkMedia` / `unlinkMedia` | POST | `{ mediaId, targetType, targetId, isPrimary?, region? }` — `region` is `{x,y,w,h}` fractions, or `null` to clear a face box. `isPrimary` on a person sets `profile_media_id` |
 | `listMedia` | GET | `{ personId?, kind?, decade?, q?, limit?, offset? }` → `{ media, total }` |
 | `storageUsage` | POST | admin session → `{ count, bytes, appBytes, quotaBytes, note }` (`quotaBytes` = app limit, 100 MB; `appBytes` = all trees) |
@@ -76,25 +76,60 @@ Living-person detail is only returned when `treeCode` is valid (which is every n
 | `timeline` | GET | `{ personId }` → `{ items }` events (including marriages) and linked media, dated ones first |
 | `onThisDay` | GET | `{ month, day }` → exact-date events, marriages and photos for that calendar day. Pass the viewer's local month and day |
 
-## Actions – Phase 5 (admin)
+## Actions – Phase 5
 
-| Action | Method | Purpose |
-|--------|--------|---------|
-| `getTreeSettings` / `updateTreeSettings` | | admin session or `adminCode` |
-| `rotateCodes` | POST | `{ which: 'share' \| 'admin', newCode? }` |
-| `issueInvite` | POST | `{ purpose: 'register' \| 'reset', label?, contributorId? }` → `{ code, expiresAt }` (plaintext code once). `contributorId` is required for `reset` and must be an enabled contributor of this tree (unknown → 404, disabled → 403); ignored for `register`. |
-| `listInvites` | GET | pending (unused, unexpired) invites |
-| `revokeInvite` | POST | `{ inviteId }` |
-| `listContributors` | POST | admins only → `{ contributors: [{ id, handle, displayName, role, disabled, lastSeenAt, createdAt }] }` |
-| `updateContributor` | | (not built) rename display name, change role, disable (revokes sessions) |
-| `listSessions` | GET | `{ contributorId? }` |
-| `revokeSessions` | POST | `{ contributorId }` sign out everywhere |
-| `changeLog` | GET | `{ adminCode, limit, offset, targetId? }` |
-| `revertChange` | POST | `{ adminCode, changeId }` |
-| `findDuplicates` | GET | |
-| `mergePersons` | POST | `{ keepId, mergeId }` |
-| `purgeDeleted` | POST | `{ adminCode }` |
-| `storageUsage` | POST | admin session. Shipped in Phase 2; `{ count, bytes, appBytes, quotaBytes }` |
+"Admin" = a session of a contributor with `role = 'admin'`; others get 403. All ids are checked against the tree.
+
+### Contributors, codes and settings (admin, POST)
+
+Code: `admin.ts`. Changes are written to `change_log` with target types `contributors`, `invites` and `trees`, never with a code or hash, and are left out of `recentChanges`.
+
+| Action | Body → data |
+|--------|-------------|
+| `listContributors` | → `{ contributors: [{ id, handle, displayName, role, disabled, lastSeenAt, createdAt, sessions }] }`; `sessions` = how many are active |
+| `updateContributor` | `{ id, displayName?, role?, disabled? }` → `{ contributor }`. The last enabled admin can't be demoted or disabled, nor can you do it to yourself (409). Disabling ends their sessions and cancels unused invites they made and reset codes for them |
+| `revokeSessions` | `{ contributorId }` → `{ ok }`. Keeps the calling session |
+| `issueInvite` | `{ purpose: 'register' \| 'reset', label?, contributorId? }` → `{ code, expiresAt, invite, handle }` (the code only this once). `contributorId` is required for `reset` and must be an enabled contributor of this tree (unknown → 404, disabled → 403); it is ignored for `register` |
+| `listInvites` | → `{ invites }` unused and unexpired, with `created_by_name` and `for_name` |
+| `revokeInvite` | `{ inviteId }` → `{ ok }`; already used, cancelled or expired → 404 |
+| `rotateCodes` | `{ which: 'share' \| 'admin' }` → `{ which, code }`. The old one stops working at once |
+| `getTreeSettings` | → `{ name, homePersonId, livingAgeLimit }` |
+| `updateTreeSettings` | `{ name?, homePersonId?, livingAgeLimit? }` (80–130) → as above |
+
+`unlockAdmin` is rate-limited per IP and per account.
+
+### History (admin, POST)
+
+Code: `history.ts`, `structure.ts`. Types are `persons`, `events`, `media`, `notes`, `families`.
+
+| Action | Body → data |
+|--------|-------------|
+| `changeLog` | `{ limit?, beforeId?, targetId? }` → `{ changes: [{ id, actorName, action, targetType, targetId, summary, createdAt, undone, canUndo, undoBlock, fields: [{ label, before, after }] }], nextBefore }` |
+| `revertChange` | `{ changeId }` → `{ ok }`. 409 with the reason if it can't be undone, or if the same thing has changed since. The undo is itself logged (`revert`) and the original gets `reverted_by` |
+| `listDeleted` | → `{ items: [{ type, id, title, detail, deletedAt, deletedBy, merged }] }` |
+| `restoreDeleted` | `{ type, id }` → `{ ok }`. A person merged away comes back by undoing the merge (409) |
+| `purgeDeleted` | `{ type, id }` or `{ all: true }` → `{ count, filesLeft }`. Deleted items only. Removes the rows, the photo files and the items' details in `change_log`; `filesLeft` = files Storage failed to remove |
+
+What `change_log` stores for undo: a person edit has `_vitals` (birth and death) in `before` and `after`; anything that changes families or children has the exact difference in `after._links`; a merge has `after._merge`.
+
+### Research and merging
+
+Code: `research.ts`, `dupes.ts`, `quality.ts`, `merge.ts`.
+
+| Action | Who | Params → data |
+|--------|-----|---------------|
+| `listTodos` | anyone (GET) | → `{ todos: [{ id, body, createdBy, createdAt, personId, personName }] }` open ones only |
+| `treeCheck` | anyone (GET) | → `{ total, groups: [{ key, title, kind: 'error' \| 'gap', items: [{ personId, otherId?, detail? }] }], persons: { id: PersonSummary } }` |
+| `findDuplicates` | anyone (GET) | → `{ total, pairs: [{ a, b, sure }] }`, at most 100 pairs; `sure` = both have a birth year |
+| `findMatches` | anyone (POST) | `{ person, birth?, death? }` as for `createPerson` → `{ matches: PersonSummary[] }`, at most 5 |
+| `dismissDuplicate` | admin (POST) | `{ aId, bId }` → `{ ok }`. Kept in `trees.settings.notDuplicates` |
+| `mergePersons` | admin (POST) | `{ keepId, mergeId, take?: [] }` → `{ ok, personId }`. `take` lists the details to use from the merged record: `givenNames`, `surname`, `birthSurname`, `nickname`, `suffix`, `sex`, `living`, `birth`, `death`; blanks are filled anyway. Refused (409) for partners and for ancestor and descendant |
+| `updateNote` | signed in (POST) | `{ id, body?, kind?, done? }` → `{ note }`; `done` is only for `kind: 'todo'` |
+| `deleteNote` | signed in (POST) | `{ id }` (soft) → `{ ok }` |
+
+### Refresh
+
+`pulse` (GET, anyone) → `{ version }`: goes up with every change to the tree (not contributor or settings changes). `components/live-refresh.js` asks once a minute.
 
 ## Actions – feedback reports
 
@@ -109,7 +144,7 @@ Spec: `cursor-sites-shared/feedback/FEEDBACK_REPORT.md`. Code: `supabase/functio
 | `editFeedback` | admin; the reporter while `new` (else 409) | `{ id, kind?, description?, images?: [{ index, base64, mimeType }], addImages?: [{ base64, mimeType }] }` → `{ report }` as `getFeedback`. `images` replaces the stored picture at that 0-based index (a marked copy, overwriting it); `addImages` appends, 3 pictures at most in all. |
 | `deleteFeedback` | admin; the reporter while `new` (else 409) | `{ id }` → `{ success }`; deletes the pictures too |
 
-## Actions – Phase 5
+## Actions – Phase 6 (not built)
 
 `exportGedcom`, `importGedcom`, `createSource`, `addCitation`, `listPlaces`, `upsertPlace`.
 

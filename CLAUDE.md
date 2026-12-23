@@ -42,7 +42,8 @@ supabase functions deploy familytree-api --no-verify-jwt
 4. **Living persons:** never render birth dates/places or other private details of a living person unless the server returned them.
 5. **Attribution:** every mutation writes a `change_log` row (`actor_id` + display name at the time, before/after JSON). Never bypass. The one exception is password changes and resets: `change_log` is the tree's public edit history, so they are left out. Identity is the `contributors` row, not a device.
 6. **Genealogy dates are fuzzy:** store `date_text` (as typed), `date_sort` (approx, for ordering), `date_qualifier`. Use `GenDate` helpers; never `new Date(text)` on user dates.
-7. **Soft delete:** persons, families, events, media use `deleted_at`; no hard deletes through the API except admin purge.
+7. **Soft delete:** persons, families, events, media use `deleted_at`; no hard deletes through the API except admin purge (`purgeDeleted`, which also blanks the item's `change_log` rows).
+   Undo depends on what the log row holds: wrap anything that changes `families` or `family_children` in `linked()` (`genealogy.ts`) so `writeLog` records the difference.
 8. **Images:** compress in the browser with `ImageCompress.compressToTarget` (~100 KB JPEG) before sending base64. Never upload originals.
 9. **Multiple trees:** every table has `tree_id`; the UI is single-tree for now but never hard-code a tree.
 
@@ -58,13 +59,15 @@ Shared CursorSites pattern (spec `../cursor-sites-shared/feedback/FEEDBACK_REPOR
 
 - Table `familytree.feedback_reports` on project `yzyipxvlsoxfphwobfkb`; pictures in the private bucket `familytree-feedback` (`<reportId>/<n>.jpg`). Server code: `supabase/functions/familytree-api/feedback.ts` (deploy `supabase functions deploy familytree-api --no-verify-jwt`).
 - Tenant: the tree. `join familytree.trees t on t.id = r.tree_id`, `t.name` (also copied into `context.treeName`). The reporter: `left join familytree.contributors c on c.id = r.contributor_id`.
-- Pages to files (`page` = `body[data-page]`; every page also uses `components/shell.js` for the header, nav and Connect/Register/Reset/account sheets, `utils/api.js`, `utils/tree-access.js`, `utils/formatters.js`):
+- Pages to files (`page` = `body[data-page]`; every page also uses `components/shell.js` for the header, nav and Connect/Register/Reset/Change password/account sheets, `components/live-refresh.js`, `utils/api.js`, `utils/tree-access.js`, `utils/formatters.js`):
   - `home` (`index.html`, also the landing page without a share code): `pages/home.js` (server `index.ts` `stats`, `recentChanges`; `genealogy.ts` `onThisDay`)
   - `people` (`people.html`): `pages/people.js` (server `genealogy.ts` `listPersons`, `createPerson`)
   - `person` (`person.html`): `pages/person.js`, `utils/kinship.js`, `components/media-uploader.js`, `components/lightbox.js`, `utils/image-compress.js`, `utils/gen-date.js`; person form and picker in `components/shell.js` (server `genealogy.ts`, `kinship.ts`, `media.ts`)
   - `tree` (`tree.html`): `pages/tree.js`, `components/pedigree-chart.js`, `descendants-chart.js`, `fan-chart.js`, `utils/layout-*.js`, `utils/family-graph.js` (server `genealogy.ts` `getPedigree`, `getDescendants`, `getHourglass`)
   - `gallery` (`gallery.html`): `pages/gallery.js`, `components/media-uploader.js`, `components/lightbox.js` (server `media.ts`)
-  - `admin` (`admin.html`): `pages/admin.js` (server `index.ts` invites/unlock, `media.ts` `storageUsage`)
+  - `admin` (`admin.html`): `pages/admin.js`, `components/code-sheet.js` (server `admin.ts`, `index.ts` `unlockAdmin`, `media.ts` `storageUsage`)
+  - `history` (`history.html`, from Admin): `pages/history.js` (server `history.ts`, `structure.ts`, `merge.ts`)
+  - `research` (`research.html`, from Home): `pages/research.js`, `components/merge-sheet.js` (server `research.ts`, `dupes.ts`, `quality.ts`, `merge.ts`)
   - `feedback` (`feedback.html`): `pages/feedback.js` (server `feedback.ts`)
   - help: `components/contextual-help.js`, `utils/help-catalog.js`; confirm: `utils/confirm-dialog.js`; styles: `assets/css/style.css`
 - Who may report: `mayReport` in `feedback.ts` and `canReport` in `feedback-config.js` (tree admins, `contributors.role = 'admin'`): change both together. Reviewers are tree admins.
