@@ -27,7 +27,9 @@ Living-person detail is only returned when `treeCode` is valid (which is every n
 | `lookupTree` | GET | `{ treeCode }` → `{ id, name, personCount, settings.homePersonId }` or 404 |
 | `register` | POST | `{ treeCode, inviteCode, handle, displayName, password }` → `{ sessionToken, contributor }`. Invite must be unused, unexpired, `purpose=register`. Handle unique per tree (case-insensitive). The first contributor on a tree is `admin`. Rate-limited. |
 | `connect` | POST | `{ treeCode, handle, password }` → `{ sessionToken, contributor }`. Rate-limited. Disabled contributors → 403. |
-| `resetPassword` | POST | `{ treeCode, handle, resetCode, newPassword }` → `{ ok: true }`. Invite must be unused, unexpired, `purpose=reset`, matching `contributor_id`. Revokes existing sessions. Rate-limited. |
+| `resetPassword` | POST | `{ treeCode, handle, resetCode, newPassword }` → `{ ok: true }`. Invite must be unused, unexpired, `purpose=reset`, matching `contributor_id`. Revokes existing sessions. A wrong nickname and a wrong code give the same error. Rate-limited. |
+| `changePassword` | POST | `{ treeCode, sessionToken, currentPassword, newPassword }` → `{ ok: true }`. Wrong current password → 403. Revokes the contributor's other sessions and keeps this one. Rate-limited. Not written to `change_log`. |
+| `previewInvite` | POST | `{ treeCode, inviteCode }` → `{ treeName, label, expiresAt }`. No session. Register invites only; unknown, used, expired or reset codes → 403. Does not claim the invite. Rate-limited. |
 | `signOut` | POST | `{ sessionToken }` → `{ ok: true }` (revokes that session) |
 | `whoAmI` | POST | `{ treeCode, sessionToken }` → `{ id, handle, displayName, role, selfPersonId }`. POST so the session token is not placed in a URL. |
 | `setSelfPerson` | POST | `{ personId }` |
@@ -80,10 +82,11 @@ Living-person detail is only returned when `treeCode` is valid (which is every n
 |--------|--------|---------|
 | `getTreeSettings` / `updateTreeSettings` | | admin session or `adminCode` |
 | `rotateCodes` | POST | `{ which: 'share' \| 'admin', newCode? }` |
-| `issueInvite` | POST | `{ purpose: 'register' \| 'reset', label?, contributorId? }` → `{ code, expiresAt }` (plaintext code once) |
+| `issueInvite` | POST | `{ purpose: 'register' \| 'reset', label?, contributorId? }` → `{ code, expiresAt }` (plaintext code once). `contributorId` is required for `reset` and must be an enabled contributor of this tree (unknown → 404, disabled → 403); ignored for `register`. |
 | `listInvites` | GET | pending (unused, unexpired) invites |
 | `revokeInvite` | POST | `{ inviteId }` |
-| `listContributors` / `updateContributor` | | rename display name, change role, disable (revokes sessions) |
+| `listContributors` | POST | admins only → `{ contributors: [{ id, handle, displayName, role, disabled, lastSeenAt, createdAt }] }` |
+| `updateContributor` | | (not built) rename display name, change role, disable (revokes sessions) |
 | `listSessions` | GET | `{ contributorId? }` |
 | `revokeSessions` | POST | `{ contributorId }` sign out everywhere |
 | `changeLog` | GET | `{ adminCode, limit, offset, targetId? }` |

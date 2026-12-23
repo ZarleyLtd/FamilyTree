@@ -18,6 +18,7 @@ import * as FB from "./feedback.ts";
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const SESSION_DAYS = 90;
 const BCRYPT_COST = 10;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -242,7 +243,7 @@ async function requireSession(pg: Client, sessionToken: unknown, treeId?: string
 
 function validateHandle(handle: string) {
   if (!/^[a-z][a-z0-9._-]{2,31}$/.test(handle)) {
-    return "Handle must start with a letter and be 3–32 characters (letters, numbers, . _ -)";
+    return "Nickname must start with a letter and be 3–32 characters (letters, numbers, . _ -)";
   }
   return null;
 }
@@ -379,7 +380,7 @@ async function register(pg: Client, req: Request, body: Record<string, unknown>)
     `;
     if (existing.rows.length) {
       await pg.queryArray`ROLLBACK`;
-      return fail("That handle is already taken on this tree");
+      return fail("That nickname is already taken on this tree");
     }
     const count = await pg.queryObject<{ n: number }>`
       SELECT count(*)::int AS n FROM familytree.contributors
@@ -420,7 +421,7 @@ async function connect(pg: Client, req: Request, body: Record<string, unknown>) 
   const tree = await requireTree(pg, body.treeCode);
   const handle = normHandle(body.handle);
   const password = String(body.password || "");
-  if (!handle || !password) return fail("Handle and password are required");
+  if (!handle || !password) return fail("Nickname and password are required");
   if (!rateOk("connect-h:" + String(tree.id) + ":" + handle, 8, 15 * 60 * 1000)) {
     return fail("Too many attempts. Try again later.", 429);
   }
@@ -431,7 +432,7 @@ async function connect(pg: Client, req: Request, body: Record<string, unknown>) 
   `;
   const contributor = r.rows[0];
   if (!contributor || !checkPassword(password, String(contributor.password_hash))) {
-    return fail("Handle or password is wrong", 403);
+    return fail("Nickname or password is wrong", 403);
   }
   if (contributor.disabled_at) return fail("This contributor has been disabled", 403);
   const sessionToken = await issueSession(pg, String(contributor.id));
@@ -446,7 +447,7 @@ async function resetPassword(pg: Client, req: Request, body: Record<string, unkn
   const handle = normHandle(body.handle);
   const resetCode = normCode(body.resetCode);
   const newPassword = String(body.newPassword || "");
-  if (!handle || !resetCode) return fail("Handle and reset code are required");
+  if (!handle || !resetCode) return fail("Nickname and reset code are required");
   const passErr = validatePassword(newPassword);
   if (passErr) return fail(passErr);
   const c = await pg.queryObject<Record<string, unknown>>`
@@ -455,7 +456,7 @@ async function resetPassword(pg: Client, req: Request, body: Record<string, unkn
     LIMIT 1
   `;
   const contributor = c.rows[0];
-  if (!contributor) return fail("Handle or reset code is wrong", 403);
+  if (!contributor) return fail("Nickname or reset code is wrong", 403);
   if (contributor.disabled_at) return fail("This contributor has been disabled", 403);
   const resetHash = await sha256Hex(resetCode);
   const passwordHash = hashPassword(newPassword);
@@ -473,7 +474,7 @@ async function resetPassword(pg: Client, req: Request, body: Record<string, unkn
     `;
     if (!inv.rows[0]) {
       await pg.queryArray`ROLLBACK`;
-      return fail("Handle or reset code is wrong", 403);
+      return fail("Nickname or reset code is wrong", 403);
     }
     await pg.queryArray`
       UPDATE familytree.contributors SET password_hash = ${passwordHash}
@@ -497,6 +498,72 @@ async function resetPassword(pg: Client, req: Request, body: Record<string, unkn
     }
     throw e;
   }
+}
+
+/** Signed-in change: needs the current password and ends the contributor's other sessions. Not in change_log. */
+async function changePassword(pg: Client, req: Request, body: Record<string, unknown>) {
+  if (!rateOk("chpw:" + clientIp(req), 10, 15 * 60 * 1000)) {
+    return fail("Too many attempts. Try again later.", 429);
+  }
+  const tree = await requireTree(pg, body.treeCode);
+  const auth = await requireSession(pg, body.sessionToken, String(tree.id));
+  const contributorId = String(auth.contributor.id);
+  if (!rateOk("chpw-c:" + contributorId, 8, 15 * 60 * 1000)) {
+    return fail("Too many attempts. Try again later.", 429);
+  }
+  const currentPassword = String(body.currentPassword || "");
+  const newPassword = String(body.newPassword || "");
+  const passErr = validatePassword(newPassword);
+  if (passErr) return fail(passErr);
+  if (!checkPassword(currentPassword, String(auth.contributor.password_hash))) {
+    return fail("Current password is wrong", 403);
+  }
+  const passwordHash = hashPassword(newPassword);
+  await pg.queryArray`BEGIN`;
+  try {
+    await pg.queryArray`
+      UPDATE familytree.contributors SET password_hash = ${passwordHash}
+      WHERE id = ${contributorId}::uuid
+    `;
+    await pg.queryArray`
+      UPDATE familytree.sessions SET revoked_at = now()
+      WHERE contributor_id = ${contributorId}::uuid
+        AND id <> ${auth.session.id}::uuid
+        AND revoked_at IS NULL
+    `;
+    await pg.queryArray`COMMIT`;
+    return ok({ ok: true });
+  } catch (e) {
+    try {
+      await pg.queryArray`ROLLBACK`;
+    } catch {
+      /* ignore */
+    }
+    throw e;
+  }
+}
+
+/** What a register invite is for, before anyone signs in. Does not claim it. */
+async function previewInvite(pg: Client, req: Request, body: Record<string, unknown>) {
+  if (!rateOk("preview:" + clientIp(req), 20, 15 * 60 * 1000)) {
+    return fail("Too many attempts. Try again later.", 429);
+  }
+  const tree = await requireTree(pg, body.treeCode);
+  const inviteCode = normCode(body.inviteCode);
+  if (!inviteCode) return fail("Invite code is required");
+  const inviteHash = await sha256Hex(inviteCode);
+  const r = await pg.queryObject<{ label: string | null; expires_at: unknown }>`
+    SELECT label, expires_at FROM familytree.invites
+    WHERE tree_id = ${tree.id}::uuid
+      AND code_hash = ${inviteHash}
+      AND purpose = 'register'
+      AND used_at IS NULL
+      AND expires_at > now()
+    LIMIT 1
+  `;
+  const invite = r.rows[0];
+  if (!invite) return fail("Invite is invalid, used, or expired", 403);
+  return ok({ treeName: tree.name, label: invite.label, expiresAt: invite.expires_at });
 }
 
 async function signOut(pg: Client, body: Record<string, unknown>) {
@@ -538,8 +605,20 @@ async function issueInvite(pg: Client, body: Record<string, unknown>) {
   const purpose = String(body.purpose || "register");
   if (purpose !== "register" && purpose !== "reset") return fail("purpose must be register or reset");
   const label = String(body.label || "").trim() || null;
-  const contributorId = body.contributorId ? String(body.contributorId) : null;
-  if (purpose === "reset" && !contributorId) return fail("contributorId is required for a reset code");
+  // Only a reset code names a contributor; a register invite gets one when it is claimed.
+  const contributorId = purpose === "reset" ? String(body.contributorId || "").trim() : null;
+  if (purpose === "reset") {
+    if (!contributorId) return fail("contributorId is required for a reset code");
+    const c = UUID_RE.test(contributorId)
+      ? await pg.queryObject<{ disabled_at: unknown }>`
+        SELECT disabled_at FROM familytree.contributors
+        WHERE id = ${contributorId}::uuid AND tree_id = ${tree.id}::uuid
+        LIMIT 1
+      `
+      : null;
+    if (!c || !c.rows[0]) return fail("Contributor not found", 404);
+    if (c.rows[0].disabled_at) return fail("This contributor has been disabled", 403);
+  }
   const code = randomCode(8);
   const codeHash = await sha256Hex(code);
   const hours = purpose === "reset" ? 24 : 30 * 24;
@@ -572,6 +651,29 @@ async function listInvites(pg: Client, body: Record<string, unknown>) {
     ORDER BY created_at DESC
   `;
   return ok({ invites: r.rows });
+}
+
+async function listContributors(pg: Client, body: Record<string, unknown>) {
+  const tree = await requireTree(pg, body.treeCode);
+  const auth = await requireSession(pg, body.sessionToken, String(tree.id));
+  if (auth.contributor.role !== "admin") return fail("Admin only", 403);
+  const r = await pg.queryObject<Record<string, unknown>>`
+    SELECT id, handle, display_name, role, disabled_at, last_seen_at, created_at
+    FROM familytree.contributors
+    WHERE tree_id = ${tree.id}::uuid
+    ORDER BY lower(display_name), handle
+  `;
+  return ok({
+    contributors: r.rows.map((c) => ({
+      id: c.id,
+      handle: c.handle,
+      displayName: c.display_name,
+      role: c.role,
+      disabled: !!c.disabled_at,
+      lastSeenAt: c.last_seen_at,
+      createdAt: c.created_at,
+    })),
+  });
 }
 
 async function stats(pg: Client, body: Record<string, unknown>) {
@@ -757,6 +859,10 @@ async function handle(req: Request) {
         return await connect(pg, req, body);
       case "resetPassword":
         return await resetPassword(pg, req, body);
+      case "changePassword":
+        return await changePassword(pg, req, body);
+      case "previewInvite":
+        return await previewInvite(pg, req, body);
       case "signOut":
         return await signOut(pg, body);
       case "whoAmI":
@@ -767,6 +873,8 @@ async function handle(req: Request) {
         return await issueInvite(pg, body);
       case "listInvites":
         return await listInvites(pg, body);
+      case "listContributors":
+        return await listContributors(pg, body);
       case "stats":
         return await stats(pg, body);
       case "recentChanges":

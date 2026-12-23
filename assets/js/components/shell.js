@@ -149,11 +149,11 @@ window.FamilyTreeUI = (function () {
     }
     openSheet(
       'Signed in as ' + me.displayName,
-      '<p class="muted small" data-help="chrome.account">Handle <span class="code">' +
+      '<p class="muted small" data-help="chrome.account">Nickname <span class="code">' +
         esc(me.handle) +
         '</span> \u00b7 ' +
         esc(me.role) +
-        '<br>Same handle and password work on any device.</p>' +
+        '<br>Same nickname and password work on any device.</p>' +
         '<div class="btn-row" style="flex-direction:column;align-items:stretch">' +
         '<button class="btn" type="button" id="accSwitch" data-help="sheet.connect">Connect as someone else</button>' +
         '<button class="btn" type="button" id="accReset" data-help="sheet.reset">Forgot password\u2026</button>' +
@@ -188,8 +188,8 @@ window.FamilyTreeUI = (function () {
   function openConnectSheet() {
     openSheet(
       'Connect as a contributor',
-      '<div data-help="sheet.connect"><p class="muted small">Use the handle and password you chose when you registered.</p>' +
-        '<div class="field"><label for="cnHandle">Handle</label><input type="text" id="cnHandle" autocomplete="username" placeholder="e.g. siobhan" /></div>' +
+      '<div data-help="sheet.connect"><p class="muted small">Use the nickname and password you chose when you registered.</p>' +
+        '<div class="field"><label for="cnHandle">Nickname</label><input type="text" id="cnHandle" autocomplete="username" placeholder="e.g. siobhan" /></div>' +
         '<div class="field"><label for="cnPass">Password</label><input type="password" id="cnPass" autocomplete="current-password" /></div>' +
         '<p class="small"><a href="#" id="cnForgot" data-help="sheet.reset">Forgot password?</a> \u00b7 <a href="#" id="cnReg" data-help="sheet.register">Register with an invite</a></p>' +
         '<p class="muted small" id="cnErr"></p></div>',
@@ -236,9 +236,9 @@ window.FamilyTreeUI = (function () {
   function openRegisterSheet() {
     openSheet(
       'Register as a contributor',
-      '<div data-help="sheet.register"><p class="muted small">You need a one-time invite from an admin. It cannot be reused. After this, Connect with your handle and password on any device.</p>' +
+      '<div data-help="sheet.register"><p class="muted small">You need a one-time invite from an admin. It cannot be reused. After this, Connect with your nickname and password on any device.</p>' +
         '<div class="field"><label for="rgInvite">Invite code</label><input type="text" id="rgInvite" placeholder="e.g. N8KQ2M" autocomplete="off" /></div>' +
-        '<div class="field-row"><div class="field"><label for="rgHandle">Handle</label><input type="text" id="rgHandle" placeholder="letters, no spaces" autocomplete="username" /></div>' +
+        '<div class="field-row"><div class="field"><label for="rgHandle">Nickname</label><input type="text" id="rgHandle" placeholder="letters, no spaces" autocomplete="username" /></div>' +
         '<div class="field"><label for="rgName">Display name</label><input type="text" id="rgName" placeholder="Shown on edits" /></div></div>' +
         '<div class="field-row"><div class="field"><label for="rgPass">Password</label><input type="password" id="rgPass" autocomplete="new-password" /></div>' +
         '<div class="field"><label for="rgPass2">Confirm</label><input type="password" id="rgPass2" autocomplete="new-password" /></div></div>' +
@@ -283,7 +283,7 @@ window.FamilyTreeUI = (function () {
     openSheet(
       'Reset password',
       '<div data-help="sheet.reset"><p class="muted small">The original invite cannot reset a password. Ask an admin to issue a <strong>reset code</strong> (one use, 24 hours). Then enter it here.</p>' +
-        '<div class="field"><label for="rsHandle">Handle</label><input type="text" id="rsHandle" value="' +
+        '<div class="field"><label for="rsHandle">Nickname</label><input type="text" id="rsHandle" value="' +
         esc(prefillHandle || '') +
         '" autocomplete="username" /></div>' +
         '<div class="field"><label for="rsCode">Reset code</label><input type="text" id="rsCode" placeholder="from an admin" autocomplete="off" /></div>' +

@@ -40,7 +40,7 @@ supabase functions deploy familytree-api --no-verify-jwt
 2. **Both form factors:** every view must work at 360px wide (touch) and 1280px+ (mouse). Charts need pan/zoom by touch and by wheel/drag.
 3. **Access:** every API call carries the tree share code; mutations also carry the session token (issued at register/connect). The server is the authority — the browser never decides what is private. Passwords, invite codes and session tokens are hashed server-side; never log them.
 4. **Living persons:** never render birth dates/places or other private details of a living person unless the server returned them.
-5. **Attribution:** every mutation writes a `change_log` row (`actor_id` + display name at the time, before/after JSON). Never bypass. Identity is the `contributors` row, not a device.
+5. **Attribution:** every mutation writes a `change_log` row (`actor_id` + display name at the time, before/after JSON). Never bypass. The one exception is password changes and resets: `change_log` is the tree's public edit history, so they are left out. Identity is the `contributors` row, not a device.
 6. **Genealogy dates are fuzzy:** store `date_text` (as typed), `date_sort` (approx, for ordering), `date_qualifier`. Use `GenDate` helpers; never `new Date(text)` on user dates.
 7. **Soft delete:** persons, families, events, media use `deleted_at`; no hard deletes through the API except admin purge.
 8. **Images:** compress in the browser with `ImageCompress.compressToTarget` (~100 KB JPEG) before sending base64. Never upload originals.
