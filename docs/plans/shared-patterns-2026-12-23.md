@@ -1,6 +1,6 @@
 # Shared patterns: review and plan
 
-Status: **decisions confirmed 2026-12-23**. Steps 1 (working indicator) and 2 (server and wording) built 2026-12-23; step 2 is not deployed yet. Steps 3 and 4 not started.
+Status: **decisions confirmed 2026-12-23**. Steps 1 (working indicator) and 2 (server and wording) built and released 2026-12-23. Steps 3 and 4 not started.
 
 This plan checks FamilyTree against every `jp-*` shared pattern in `cursor-sites-shared`, using the specs in `ui/`, `installable-app/`, `account/`, `supabase/`, `jp-logo/` and `feedback/`. FamilyTree is the reference app for contextual help and the original reference for accounts. Since then the account pattern has grown (sending invites and reset codes, Change password, "nickname"), and that is the main gap. `mockups/` was left out.
 
@@ -43,7 +43,7 @@ Four steps, each of which can be released on its own. No database migration is n
 
 The overlay shows above an open sheet without changes: its z-index is 1200 and the sheet's is 80.
 
-### 2. Server and wording (medium) — built, not deployed
+### 2. Server and wording (medium) — built
 
 **Server, `familytree-api/index.ts`:**
 
