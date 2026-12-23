@@ -1,6 +1,6 @@
 # Shared patterns: review and plan
 
-Status: **decisions confirmed 2026-12-23**. Steps 1 (working indicator) and 2 (server and wording) built and released 2026-12-23. Steps 3 to 9 built and tested 2026-12-23, not yet released. Steps 5 to 9 cover all of Phase 5 in `docs/PLAN.md`; their decisions were confirmed 2026-12-23. Phase 6 is not part of this plan.
+Status: **decisions confirmed 2026-12-23**. Steps 1 (working indicator) and 2 (server and wording) built and released 2026-12-23. Steps 3 to 9 built and released 2026-12-23. Steps 5 to 9 cover all of Phase 5 in `docs/PLAN.md`; their decisions were confirmed 2026-12-23. Phase 6 is not part of this plan.
 
 This plan checks FamilyTree against every `jp-*` shared pattern in `cursor-sites-shared`, using the specs in `ui/`, `installable-app/`, `account/`, `supabase/`, `jp-logo/` and `feedback/`. FamilyTree is the reference app for contextual help and the original reference for accounts. Since then the account pattern has grown (sending invites and reset codes, Change password, "nickname"), and that is the main gap. `mockups/` was left out.
 
