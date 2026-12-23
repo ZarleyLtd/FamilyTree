@@ -335,8 +335,11 @@ window.FamilyTreePerson = (function () {
         },
         onSave: function (payload) {
           payload.id = person.id;
-          API.updatePerson(payload)
-            .then(reload)
+          WorkingIndicator.withWorking(
+            API.updatePerson(payload)
+              .then(reload),
+            'Saving\u2026'
+          )
             .then(function () {
               U.brief('Saved');
             })
@@ -362,10 +365,13 @@ window.FamilyTreePerson = (function () {
           U.$('#mSelf', root).onclick = function () {
             U.closeSheet();
             if (!U.requireContributor()) return;
-            API.setSelfPerson(person.id)
-              .then(function () {
-                return U.refreshMe();
-              })
+            WorkingIndicator.withWorking(
+              API.setSelfPerson(person.id)
+                .then(function () {
+                  return U.refreshMe();
+                }),
+              'Saving\u2026'
+            )
               .then(function () {
                 U.brief('Marked as you');
               })
@@ -380,7 +386,7 @@ window.FamilyTreePerson = (function () {
               'They will be removed from the tree. An admin can restore them from the change log later.',
               'Delete',
               function () {
-                API.deletePerson(person.id)
+                WorkingIndicator.withWorking(API.deletePerson(person.id), 'Deleting\u2026')
                   .then(function () {
                     location.href = 'people.html';
                   })
@@ -531,12 +537,15 @@ window.FamilyTreePerson = (function () {
               defaultSurname: missingSex === 'M' ? surname : '',
               defaultSex: missingSex,
               onSave: function (payload) {
-                API.addParentToPerson({
-                  childId: person.id,
-                  parent: { new: payload.person, birth: payload.birth, death: payload.death },
-                  sex: missingSex
-                })
-                  .then(reload)
+                WorkingIndicator.withWorking(
+                  API.addParentToPerson({
+                    childId: person.id,
+                    parent: { new: payload.person, birth: payload.birth, death: payload.death },
+                    sex: missingSex
+                  })
+                    .then(reload),
+                  'Saving\u2026'
+                )
                   .then(function () {
                     U.brief('Added parent');
                   })
@@ -550,8 +559,11 @@ window.FamilyTreePerson = (function () {
             U.openPersonPicker(
               'Choose parent',
               function (x) {
-                API.addParentToPerson({ childId: person.id, parent: { existingId: x.id }, sex: missingSex })
-                  .then(reload)
+                WorkingIndicator.withWorking(
+                  API.addParentToPerson({ childId: person.id, parent: { existingId: x.id }, sex: missingSex })
+                    .then(reload),
+                  'Saving\u2026'
+                )
                   .then(function () {
                     U.brief('Linked ' + F.shortName(x));
                   })
@@ -573,8 +585,11 @@ window.FamilyTreePerson = (function () {
           var body = { childId: person.id, oldParentId: oldId, sex: roleSex };
           if (payload.id && !payload.person) body.parent = { existingId: payload.id };
           else body.parent = { new: payload.person, birth: payload.birth, death: payload.death };
-          return API.replaceParentOfPerson(body)
-            .then(reload)
+          return WorkingIndicator.withWorking(
+            API.replaceParentOfPerson(body)
+              .then(reload),
+            'Saving\u2026'
+          )
             .then(function () {
               U.brief('Changed parent');
             })
@@ -626,8 +641,11 @@ window.FamilyTreePerson = (function () {
               ' of this union will no longer be listed under this couple.'
             : '');
         U.confirm('Remove ' + who + '?', msg, 'Remove', function () {
-          API.deleteFamily(famId)
-            .then(reload)
+          WorkingIndicator.withWorking(
+            API.deleteFamily(famId)
+              .then(reload),
+            'Removing\u2026'
+          )
             .then(function () {
               U.brief('Removed');
             })
@@ -647,8 +665,11 @@ window.FamilyTreePerson = (function () {
             ' only. Brothers and sisters keep their current parents. You can add a different parent afterwards.',
           'Remove',
           function () {
-            API.removeParentFromPerson({ childId: person.id, parentId: removeId })
-              .then(reload)
+            WorkingIndicator.withWorking(
+              API.removeParentFromPerson({ childId: person.id, parentId: removeId })
+                .then(reload),
+              'Removing\u2026'
+            )
               .then(function () {
                 U.brief('Removed parent');
               })
@@ -691,10 +712,13 @@ window.FamilyTreePerson = (function () {
                 payload.relationType = U.segValue(U.$('#fRel', root)) || 'birth';
               },
               onSave: function (payload) {
-                ensureFamily()
-                  .then(function (fid) {
-                    return addToFamily(fid, payload);
-                  })
+                WorkingIndicator.withWorking(
+                  ensureFamily()
+                    .then(function (fid) {
+                      return addToFamily(fid, payload);
+                    }),
+                  'Saving\u2026'
+                )
                   .then(function () {
                     U.brief('Added child');
                   })
@@ -708,10 +732,13 @@ window.FamilyTreePerson = (function () {
             U.openPersonPicker(
               'Choose child',
               function (x) {
-                ensureFamily()
-                  .then(function (fid) {
-                    return addToFamily(fid, x);
-                  })
+                WorkingIndicator.withWorking(
+                  ensureFamily()
+                    .then(function (fid) {
+                      return addToFamily(fid, x);
+                    }),
+                  'Saving\u2026'
+                )
                   .then(function () {
                     U.brief('Linked ' + F.shortName(x));
                   })
@@ -737,20 +764,23 @@ window.FamilyTreePerson = (function () {
                 payload.marriagePlace = U.$('#fMarrPlace', root) && U.$('#fMarrPlace', root).value.trim();
               },
               onSave: function (payload) {
-                API.createPerson(payload)
-                  .then(function (created) {
-                    var marriage =
-                      payload.marriageDate || payload.marriagePlace
-                        ? { dateText: payload.marriageDate, placeText: payload.marriagePlace }
-                        : null;
-                    return API.createFamily({
-                      partner1Id: person.id,
-                      partner2Id: created.person.id,
-                      relationshipType: marriage ? 'married' : 'partners',
-                      marriage: marriage
-                    });
-                  })
-                  .then(reload)
+                WorkingIndicator.withWorking(
+                  API.createPerson(payload)
+                    .then(function (created) {
+                      var marriage =
+                        payload.marriageDate || payload.marriagePlace
+                          ? { dateText: payload.marriageDate, placeText: payload.marriagePlace }
+                          : null;
+                      return API.createFamily({
+                        partner1Id: person.id,
+                        partner2Id: created.person.id,
+                        relationshipType: marriage ? 'married' : 'partners',
+                        marriage: marriage
+                      });
+                    })
+                    .then(reload),
+                  'Saving\u2026'
+                )
                   .then(function () {
                     U.brief('Added partner');
                   })
@@ -764,8 +794,11 @@ window.FamilyTreePerson = (function () {
             U.openPersonPicker(
               'Choose partner',
               function (x) {
-                API.createFamily({ partner1Id: person.id, partner2Id: x.id, relationshipType: 'partners' })
-                  .then(reload)
+                WorkingIndicator.withWorking(
+                  API.createFamily({ partner1Id: person.id, partner2Id: x.id, relationshipType: 'partners' })
+                    .then(reload),
+                  'Saving\u2026'
+                )
                   .then(function () {
                     U.brief('Linked ' + F.shortName(x));
                   })
@@ -793,16 +826,19 @@ window.FamilyTreePerson = (function () {
                     }).then(function (r) {
                       return r.familyId;
                     });
-                chain
-                  .then(function (fid) {
-                    return API.addChild({
-                      familyId: fid,
-                      child: payload.person,
-                      birth: payload.birth,
-                      death: payload.death
-                    });
-                  })
-                  .then(reload)
+                WorkingIndicator.withWorking(
+                  chain
+                    .then(function (fid) {
+                      return API.addChild({
+                        familyId: fid,
+                        child: payload.person,
+                        birth: payload.birth,
+                        death: payload.death
+                      });
+                    })
+                    .then(reload),
+                  'Saving\u2026'
+                )
                   .then(function () {
                     U.brief('Added sibling');
                   })
@@ -824,11 +860,14 @@ window.FamilyTreePerson = (function () {
                     }).then(function (r) {
                       return r.familyId;
                     });
-                chain
-                  .then(function (fid) {
-                    return API.addChild({ familyId: fid, childId: x.id });
-                  })
-                  .then(reload)
+                WorkingIndicator.withWorking(
+                  chain
+                    .then(function (fid) {
+                      return API.addChild({ familyId: fid, childId: x.id });
+                    })
+                    .then(reload),
+                  'Saving\u2026'
+                )
                   .then(function () {
                     U.brief('Linked ' + F.shortName(x));
                   })
@@ -977,16 +1016,19 @@ window.FamilyTreePerson = (function () {
         '<button class="btn btn--danger" type="button" id="evDel">Delete</button><button class="btn" type="button" id="evPhoto">Attach photo</button><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="evSave">Save</button>',
         function (root) {
           U.$('#evSave', root).onclick = function () {
-            API.updateEvent({
-              id: ev.id,
-              dateText: U.$('#evDate', root).value.trim(),
-              placeText: U.$('#evPlace', root).value.trim(),
-              description: U.$('#evDesc', root).value.trim()
-            })
-              .then(function () {
-                U.closeSheet();
-                return reload();
+            WorkingIndicator.withWorking(
+              API.updateEvent({
+                id: ev.id,
+                dateText: U.$('#evDate', root).value.trim(),
+                placeText: U.$('#evPlace', root).value.trim(),
+                description: U.$('#evDesc', root).value.trim()
               })
+                .then(function () {
+                  U.closeSheet();
+                  return reload();
+                }),
+              'Saving\u2026'
+            )
               .then(function () {
                 U.brief('Event saved');
               })
@@ -1005,8 +1047,11 @@ window.FamilyTreePerson = (function () {
           U.$('#evDel', root).onclick = function () {
             U.closeSheet();
             U.confirm('Delete this event?', 'It can be restored later from the change log.', 'Delete', function () {
-              API.deleteEvent(ev.id)
-                .then(reload)
+              WorkingIndicator.withWorking(
+                API.deleteEvent(ev.id)
+                  .then(reload),
+                'Deleting\u2026'
+              )
                 .then(function () {
                   U.brief('Event removed');
                 })
@@ -1037,17 +1082,20 @@ window.FamilyTreePerson = (function () {
         '<button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="evSave">Save</button>',
         function (root) {
           U.$('#evSave', root).onclick = function () {
-            API.createEvent({
-              personId: p().id,
-              type: U.$('#evType', root).value,
-              dateText: U.$('#evDate', root).value.trim(),
-              placeText: U.$('#evPlace', root).value.trim(),
-              description: U.$('#evDesc', root).value.trim()
-            })
-              .then(function () {
-                U.closeSheet();
-                return reload();
+            WorkingIndicator.withWorking(
+              API.createEvent({
+                personId: p().id,
+                type: U.$('#evType', root).value,
+                dateText: U.$('#evDate', root).value.trim(),
+                placeText: U.$('#evPlace', root).value.trim(),
+                description: U.$('#evDesc', root).value.trim()
               })
+                .then(function () {
+                  U.closeSheet();
+                  return reload();
+                }),
+              'Saving\u2026'
+            )
               .then(function () {
                 U.brief('Event added');
               })
@@ -1123,11 +1171,14 @@ window.FamilyTreePerson = (function () {
             U.$('#nSave', root).onclick = function () {
               var body = U.$('#nBody', root).value.trim();
               if (!body) return;
-              API.createNote({ targetType: 'person', targetId: p().id, kind: U.segValue(U.$('#nKind', root)), body: body })
-                .then(function () {
-                  U.closeSheet();
-                  return reload();
-                })
+              WorkingIndicator.withWorking(
+                API.createNote({ targetType: 'person', targetId: p().id, kind: U.segValue(U.$('#nKind', root)), body: body })
+                  .then(function () {
+                    U.closeSheet();
+                    return reload();
+                  }),
+                'Saving\u2026'
+              )
                 .then(function () {
                   U.brief('Note added');
                 })

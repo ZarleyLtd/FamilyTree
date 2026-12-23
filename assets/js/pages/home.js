@@ -234,7 +234,7 @@ window.FamilyTreeHome = (function () {
           ? { given: parts.slice(0, -1).join(' ') || parts[0], surname: parts.length > 1 ? parts[parts.length - 1] : '' }
           : null,
         onSave: function (payload) {
-          API.createPerson(payload)
+          WorkingIndicator.withWorking(API.createPerson(payload), 'Saving\u2026')
             .then(function (data) {
               location.href = 'person.html?id=' + data.person.id + '&new=1';
             })

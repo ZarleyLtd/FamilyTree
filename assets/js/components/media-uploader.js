@@ -170,18 +170,21 @@
               links.push({ targetType: link.targetType, targetId: link.targetId });
             }
           });
-          API.uploadMedia({
-            base64: compressed.base64,
-            mimeType: compressed.mimeType,
-            width: compressed.width,
-            height: compressed.height,
-            kind: kind(),
-            title: U.$('#upTitle', root).value.trim(),
-            caption: U.$('#upCaption', root).value.trim(),
-            dateText: U.$('#upDate', root).value.trim(),
-            placeText: U.$('#upPlace', root).value.trim(),
-            links: links
-          }).then(function (data) {
+          WorkingIndicator.withWorking(
+            API.uploadMedia({
+              base64: compressed.base64,
+              mimeType: compressed.mimeType,
+              width: compressed.width,
+              height: compressed.height,
+              kind: kind(),
+              title: U.$('#upTitle', root).value.trim(),
+              caption: U.$('#upCaption', root).value.trim(),
+              dateText: U.$('#upDate', root).value.trim(),
+              placeText: U.$('#upPlace', root).value.trim(),
+              links: links
+            }),
+            'Uploading\u2026'
+          ).then(function (data) {
             if (previewUrl) URL.revokeObjectURL(previewUrl);
             U.closeSheet();
             U.brief('Uploaded');

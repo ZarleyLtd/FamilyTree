@@ -1,6 +1,7 @@
 /* FamilyTree styles – phone first, desktop at ≥ 760px */
 @import url('jp-logo.css');
 @import url('brief-message.css');
+@import url('working-indicator.css');
 @import url('contextual-help.css');
 @import url('feedback-report.css');
 

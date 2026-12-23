@@ -201,7 +201,7 @@ window.FamilyTreeUI = (function () {
           var handle = $('#cnHandle', root).value;
           var password = $('#cnPass', root).value;
           $('#cnGo', root).disabled = true;
-          API.connect({ handle: handle, password: password })
+          WorkingIndicator.withWorking(API.connect({ handle: handle, password: password }), 'Connecting\u2026')
             .then(function (data) {
               A.setSession(data.sessionToken, data.contributor);
               closeSheet();
@@ -253,12 +253,15 @@ window.FamilyTreeUI = (function () {
             return;
           }
           $('#rgGo', root).disabled = true;
-          API.register({
-            inviteCode: $('#rgInvite', root).value,
-            handle: $('#rgHandle', root).value,
-            displayName: $('#rgName', root).value,
-            password: $('#rgPass', root).value
-          })
+          WorkingIndicator.withWorking(
+            API.register({
+              inviteCode: $('#rgInvite', root).value,
+              handle: $('#rgHandle', root).value,
+              displayName: $('#rgName', root).value,
+              password: $('#rgPass', root).value
+            }),
+            'Registering\u2026'
+          )
             .then(function (data) {
               A.setSession(data.sessionToken, data.contributor);
               closeSheet();
@@ -292,11 +295,14 @@ window.FamilyTreeUI = (function () {
           var errEl = $('#rsErr', root);
           errEl.textContent = '';
           $('#rsGo', root).disabled = true;
-          API.resetPassword({
-            handle: $('#rsHandle', root).value,
-            resetCode: $('#rsCode', root).value,
-            newPassword: $('#rsPass', root).value
-          })
+          WorkingIndicator.withWorking(
+            API.resetPassword({
+              handle: $('#rsHandle', root).value,
+              resetCode: $('#rsCode', root).value,
+              newPassword: $('#rsPass', root).value
+            }),
+            'Saving\u2026'
+          )
             .then(function () {
               A.signOutLocal();
               closeSheet();

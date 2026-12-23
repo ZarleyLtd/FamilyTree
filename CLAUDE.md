@@ -49,6 +49,7 @@ supabase functions deploy familytree-api --no-verify-jwt
 ## Shared CursorSites UI patterns
 
 - **Brief message:** canonical spec `../cursor-sites-shared/ui/BRIEF_MESSAGE.md`, synced via `../cursor-sites-shared/scripts/sync-ui.ps1`. `BriefMessage.show(text, anchorEl, options)` in `assets/js/utils/brief-message.js`, styles `assets/css/brief-message.css`.
+- **Working indicator:** canonical spec `../cursor-sites-shared/ui/WORKING_INDICATOR.md`, synced (never edit `assets/js/utils/working-indicator.js` here). Wrap a save and its reload together in `WorkingIndicator.withWorking(promise, 'Saving\u2026')`, and show the brief message after it.
 - **Contextual help (this app is the reference):** spec `../cursor-sites-shared/ui/CONTEXTUAL_HELP.md` (not synced — the catalog is app copy). Engine `ContextualHelp.init()` in `assets/js/components/contextual-help.js`, styles `assets/css/contextual-help.css`, catalog `assets/js/utils/help-catalog.js`. Mark controls with `data-help`; the **?** button is `data-help-toggle`. Help copy explains the feature, never a particular record.
 
 ## Feedback reports
