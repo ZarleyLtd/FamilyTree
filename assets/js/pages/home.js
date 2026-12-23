@@ -135,7 +135,7 @@ window.FamilyTreeHome = (function () {
         '</div>' +
         '<div class="muted small">' +
         U.esc(me.role) +
-        ' \u00b7 Connect on any device with this handle</div></div></div>' +
+        ' \u00b7 Connect on any device with this nickname</div></div></div>' +
         '<div class="quick-grid">' +
         '<a class="quick" href="tree.html" data-help="home.quickTree"><span class="ico">\uD83C\uDF33</span>Tree</a>' +
         '<a class="quick" href="people.html" data-help="home.quickPeople"><span class="ico">\uD83D\uDC65</span>People</a>' +

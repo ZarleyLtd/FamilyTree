@@ -1,6 +1,6 @@
 # Shared patterns: review and plan
 
-Status: **decisions confirmed 2026-12-23**. Step 1 (working indicator) built 2026-12-23; steps 2 to 4 not started.
+Status: **decisions confirmed 2026-12-23**. Steps 1 (working indicator) and 2 (server and wording) built 2026-12-23; step 2 is not deployed yet. Steps 3 and 4 not started.
 
 This plan checks FamilyTree against every `jp-*` shared pattern in `cursor-sites-shared`, using the specs in `ui/`, `installable-app/`, `account/`, `supabase/`, `jp-logo/` and `feedback/`. FamilyTree is the reference app for contextual help and the original reference for accounts. Since then the account pattern has grown (sending invites and reset codes, Change password, "nickname"), and that is the main gap. `mockups/` was left out.
 
@@ -13,7 +13,7 @@ This plan checks FamilyTree against every `jp-*` shared pattern in `cursor-sites
 | Working indicator | Done | Added in step 1 |
 | Contextual help | Done | Reference implementation |
 | Installable app | Done | |
-| User account | **Partly** | Connect, Register (invite) and Reset work; the server can issue reset codes. Missing: a contributor list, a way for the admin to make a reset code, Change password, the code sheet and message, invite preview, `?invite=` / `?reset=` links. The UI says "handle" (steps 2 to 4) |
+| User account | **Partly** | Connect, Register (invite) and Reset work; the server can issue reset codes. Missing: a contributor list on the admin page, a way for the admin to make a reset code, Change password, the code sheet and message, invite preview, `?invite=` / `?reset=` links. (Steps 3 and 4; the server side was built in step 2) |
 | Shared Supabase | Done | `CLAUDE.md`, `.cursorrules`, `README.md` and `docs/runbook.md` all say never `db push` |
 | JP logo | Done | |
 | Feedback reports | Done | |
@@ -27,7 +27,7 @@ This plan checks FamilyTree against every `jp-*` shared pattern in `cursor-sites
 
 ## Plan
 
-Four steps, each of which can be released on its own. No database migration is needed. Each step that changes a precached file bumps `CACHE` in `sw.js` (currently `familytree-shell-v9`) and adds any new file to `SHELL`.
+Four steps, each of which can be released on its own. No database migration is needed. Each step that changes a precached file bumps `CACHE` in `sw.js` (currently `familytree-shell-v10`) and adds any new file to `SHELL`.
 
 ### 1. Working indicator (small) — built
 
@@ -43,7 +43,7 @@ Four steps, each of which can be released on its own. No database migration is n
 
 The overlay shows above an open sheet without changes: its z-index is 1200 and the sheet's is 80.
 
-### 2. Server and wording (medium)
+### 2. Server and wording (medium) — built, not deployed
 
 **Server, `familytree-api/index.ts`:**
 

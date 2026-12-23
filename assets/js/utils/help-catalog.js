@@ -52,7 +52,7 @@ window.FamilyTreeHelpCatalog = {
     },
     'chrome.account': {
       title: 'Your account',
-      body: 'If you are a guest, this opens Connect so you can sign in. If you are signed in, it shows your handle and lets you switch account, reset a password, or sign out. The same handle and password work on any device.'
+      body: 'If you are a guest, this opens Connect so you can sign in. If you are signed in, it shows your nickname and lets you switch account, reset a password, or sign out. The same nickname and password work on any device.'
     },
     'chrome.navHome': {
       title: 'Home',
@@ -166,7 +166,7 @@ window.FamilyTreeHelpCatalog = {
     },
     'home.quickConnect': {
       title: 'Connect',
-      body: 'Sign in with the handle and password you chose when you registered. That is what lets you add and edit. Viewing does not need an account — only the family link.'
+      body: 'Sign in with the nickname and password you chose when you registered. That is what lets you add and edit. Viewing does not need an account — only the family link.'
     },
     'home.stats': {
       title: 'Counts',
@@ -483,7 +483,7 @@ window.FamilyTreeHelpCatalog = {
 
     'admin.connect': {
       title: 'Connect to use admin',
-      body: 'Admin tools need a contributor account. Connect with your handle and password, then if you are not already an admin you will be asked for the tree admin code.'
+      body: 'Admin tools need a contributor account. Connect with your nickname and password, then if you are not already an admin you will be asked for the tree admin code.'
     },
     'admin.register': {
       title: 'Register',
@@ -503,7 +503,7 @@ window.FamilyTreeHelpCatalog = {
     },
     'admin.invite': {
       title: 'Issue an invite',
-      body: 'Creates a one-time register code (optional label, e.g. who it is for). It is shown once — send it in a message. After they register, they sign in with the handle and password they chose.'
+      body: 'Creates a one-time register code (optional label, e.g. who it is for). It is shown once — send it in a message. After they register, they sign in with the nickname and password they chose.'
     },
     'admin.invites': {
       title: 'Pending invites',
@@ -596,15 +596,15 @@ window.FamilyTreeHelpCatalog = {
     },
     'sheet.connect': {
       title: 'Connect',
-      body: 'Sign in with the handle and password from when you registered. That session lets this device edit. Forgot password needs a reset code from an admin — the original invite cannot be reused.'
+      body: 'Sign in with the nickname and password from when you registered. That session lets this device edit. Forgot password needs a reset code from an admin — the original invite cannot be reused.'
     },
     'sheet.register': {
       title: 'Register',
-      body: 'Claim a one-time invite: choose a unique handle, a display name (shown on edits) and a password. After this, Connect on any device with that handle and password. The invite cannot be used again.'
+      body: 'Claim a one-time invite: choose a unique nickname, a display name (shown on edits) and a password. After this, Connect on any device with that nickname and password. The invite cannot be used again.'
     },
     'sheet.reset': {
       title: 'Reset password',
-      body: 'An admin issues a reset code (one use, 24 hours). Enter your handle, that code and a new password. You will need to Connect again afterwards.'
+      body: 'An admin issues a reset code (one use, 24 hours). Enter your nickname, that code and a new password. You will need to Connect again afterwards.'
     },
     'sheet.personForm': {
       title: 'Person form',
