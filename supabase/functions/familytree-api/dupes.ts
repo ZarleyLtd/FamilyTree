@@ -26,9 +26,19 @@ function distance(a: string, b: string) {
   return prev[b.length];
 }
 
+// Short forms that share too few letters with the full name to be caught by spelling.
+const SAME_NAME = [
+  "thomas tom tommy tomas", "william bill billy will willie liam", "john jack johnny sean", "james jim jimmy jamie seamus",
+  "michael mick mike micheal mikey", "patrick pat paddy padraig", "robert bob bobby rob", "richard dick rick", "edward ned ted eddie",
+  "charles charlie chas", "henry harry", "joseph joe", "daniel dan danny", "margaret maggie peg peggy meg mairead greta",
+  "mary molly maire polly may", "elizabeth eliza lizzie liz betty bess lily", "catherine katherine kathleen kate kitty kathy cathy cait",
+  "bridget brigid bridie biddy bride delia", "anne ann annie anna nan nancy aine", "ellen helen nellie nell eileen",
+  "johanna hannah joan josie", "sarah sally sadie", "julia sheila", "honora nora norah hanora",
+].map((s) => new Set(s.split(" ")));
+
 function similarWord(a: string, b: string) {
   if (!a || !b) return false;
-  if (a === b) return true;
+  if (a === b || SAME_NAME.some((s) => s.has(a) && s.has(b))) return true;
   const short = Math.min(a.length, b.length);
   // Initials and shortened names: "J" and "John", "Cath" and "Catherine".
   if ((short === 1 || short >= 3) && (a.startsWith(b) || b.startsWith(a))) return true;

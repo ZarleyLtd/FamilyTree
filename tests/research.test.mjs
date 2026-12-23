@@ -7,6 +7,7 @@ const p = (id, givenNames, surname, x = {}) => ({ id, givenNames, surname, sex: 
 
 test('likely matches: spelling, initials, nicknames, accents and maiden names', () => {
   assert.ok(isPossibleMatch(p(1, 'Bridget', 'Nolan'), p(2, 'Bridgit', 'Nolan')));
+  assert.ok(isPossibleMatch(p(1, 'Tom', 'Nolan'), p(2, 'Thomas', 'Nolan')));
   assert.ok(isPossibleMatch(p(1, 'J', 'Nolan'), p(2, 'John', 'Nolan')));
   assert.ok(isPossibleMatch(p(1, 'Catherine', 'Nolan', { nickname: 'Kitty' }), p(2, 'Kitty', 'Nolan')));
   assert.ok(isPossibleMatch(p(1, 'Seán', 'Ó Néill'), p(2, 'Sean', 'O\'Neill')));

@@ -212,7 +212,7 @@ async function loadSession(
 
 async function requireSession(pg: Client, sessionToken: unknown, treeId?: string) {
   const auth = await loadSession(pg, sessionToken, treeId);
-  if (!auth) throw statusErr("Not signed in", 403);
+  if (!auth) throw statusErr("You are not connected, or your access has ended. Connect again to make changes.", 403);
   return auth;
 }
 

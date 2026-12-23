@@ -122,11 +122,11 @@ Each phase ends with: deployed Edge Function, migration applied, site live on Pa
 
 ### Phase 5 – Collaboration quality
 
-- [ ] **Admin page** `admin.html` (unlocked with admin code): tree settings, rotate share/admin codes, **issue invite**, **issue password-reset code**, contributors list (rename / disable / make admin), sessions, full change log with diff view and **revert**, purge soft-deleted
-- [ ] **Duplicate detection** (same surname + similar given name + birth year ±2) when adding; **merge persons** tool
-- [ ] **Research notes / to-dos** per person ("find marriage record"), open-items list
-- [ ] **Data quality report**: persons with no parents, no dates, children born before parents, etc.
-- [ ] Optional **Realtime** pulse table so open pages refresh when someone else edits (Scrabble pattern)
+- [x] **Admin page** `admin.html` (unlocked with admin code): tree settings, rotate share/admin codes, **issue invite**, **issue password-reset code**, contributors list (rename / disable / make admin), sessions, full change log with diff view and **revert** (`history.html`), restore or purge soft-deleted
+- [x] **Duplicate detection** (same surname + similar given name + birth year ±2) when adding; **merge persons** tool
+- [x] **Research notes / to-dos** per person ("find marriage record"), open-items list (`research.html`)
+- [x] **Data quality report**: persons with no parents, no dates, children born before parents, etc.
+- [x] Open pages offer a refresh when someone else edits: a once-a-minute check through the Edge Function, not Realtime, which would need public read access to the database
 
 ### Phase 6 – Interchange, sources, multi-family
 

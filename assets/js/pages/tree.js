@@ -267,9 +267,7 @@ window.FamilyTreeTree = (function () {
                 .then(function () {
                   U.brief('Added ' + payload.person.givenNames);
                 })
-                .catch(function (err) {
-                  U.brief(err.message);
-                });
+                .catch(U.saveFailed);
             }
           });
         }

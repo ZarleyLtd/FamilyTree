@@ -8,6 +8,7 @@
   var CODE_KEY = 'familytree.shareCode';
   var SESSION_KEY = 'familytree.sessionToken';
   var ME_KEY = 'familytree.me';
+  var OLD_KEY = 'familytree.oldShareCodes';
 
   function getShareCode() {
     return (localStorage.getItem(CODE_KEY) || '').trim().toUpperCase();
@@ -23,8 +24,18 @@
   function captureShareCode() {
     var params = new URLSearchParams(location.search);
     var t = params.get('t');
-    if (t && t.trim()) setShareCode(t);
+    if (t && t.trim() && !isRetired(t)) setShareCode(t);
     return getShareCode();
+  }
+
+  // After making a new share code, an earlier page in the browser's history still has the old one in its address.
+  function isRetired(code) {
+    return (localStorage.getItem(OLD_KEY) || '').split(',').indexOf(String(code).trim().toUpperCase()) !== -1;
+  }
+
+  function replaceShareCode(code) {
+    localStorage.setItem(OLD_KEY, [getShareCode()].concat((localStorage.getItem(OLD_KEY) || '').split(',')).filter(Boolean).slice(0, 10).join(','));
+    return setShareCode(code);
   }
 
   function clearShareCode() {
@@ -69,6 +80,7 @@
   global.TreeAccess = {
     getShareCode: getShareCode,
     setShareCode: setShareCode,
+    replaceShareCode: replaceShareCode,
     captureShareCode: captureShareCode,
     clearShareCode: clearShareCode,
     shareUrl: shareUrl,

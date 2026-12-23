@@ -32,12 +32,160 @@ window.FamilyTreeHelpCatalog = {
       title: 'Reports',
       body: 'Bugs and ideas sent with the report button, newest first. A reporter sees their own reports and any reply; tree admins see every report for the tree and set its status.'
     },
+    history: {
+      title: 'History',
+      body: 'For tree admins. Changes lists every edit, newest first, with what it was before; tap one to see more or undo it. Deleted lists what can still be restored.'
+    },
+    research: {
+      title: 'Research',
+      body: 'What is left to find out. To do lists open to-do notes, Check lists gaps and dates that can’t be right, and Duplicates lists people who may be in the tree twice.'
+    },
     admin: {
       title: 'Admin',
-      body: 'Tree settings for administrators. Issue one-time invites so relatives can register, and watch storage use. Rotating codes, contributor management and reverting edits come in a later phase.'
+      body: 'For tree admins: people who can edit, invites and codes, the tree’s settings, storage, and links to the history and the reports.'
     }
   },
   topics: {
+    'chrome.liveRefresh': {
+      title: 'The tree has changed',
+      body: 'Someone has added or changed something since you opened this page. Refresh shows it. The page never reloads by itself, so you won’t lose your place.'
+    },
+    'home.research': {
+      title: 'Research',
+      body: 'To-dos, gaps, dates that can’t be right and possible duplicates across the whole tree. Anyone with the link can look; contributors can tick things off.'
+    },
+    'person.noteDone': {
+      title: 'Done',
+      body: 'Ticks off a to-do so it leaves the Research page. It stays on the profile, crossed out, and can be reopened. You need to be connected.'
+    },
+    'person.noteEdit': {
+      title: 'Edit a note',
+      body: 'Change the text or kind of a note, or delete it. You need to be connected.'
+    },
+    'person.merge': {
+      title: 'Merge with another record',
+      body: 'For tree admins, when someone is in the tree twice. Choose the other record, then which details to keep. It can be undone from History.'
+    },
+    'person.history': {
+      title: 'History',
+      body: 'For tree admins: the changes made to this person’s own record, with Undo.'
+    },
+    'admin.settings': {
+      title: 'Tree settings',
+      body: 'The tree’s name, the person charts open on, and the age after which someone with no death recorded is assumed to have died.'
+    },
+    'admin.newShare': {
+      title: 'New share code',
+      body: 'Replaces the family link. The old link stops working for everyone at once, so you need to send the new one to each person who should see the tree. Use it if the link has reached someone it shouldn’t.'
+    },
+    'admin.newAdmin': {
+      title: 'New admin code',
+      body: 'Replaces the code that turns a contributor into an admin. Existing admins are not affected. The new code is shown once.'
+    },
+    'admin.history': {
+      title: 'History',
+      body: 'Opens every change made to the tree, with Undo, and everything deleted, to restore or remove for good.'
+    },
+    'admin.contributors': {
+      title: 'Contributors',
+      body: 'Everyone who can add and edit, when they were last here and who is an admin. Tap someone to rename them, make a reset code, change their role or disable them.'
+    },
+    'admin.contributor': {
+      title: 'Contributor',
+      body: 'Opens this person’s account: display name, role, signed-in devices, reset code and access.'
+    },
+    'admin.rename': {
+      title: 'Display name',
+      body: 'The name shown beside their edits from now on. Earlier edits keep the old name. Their nickname, which they connect with, doesn’t change.'
+    },
+    'admin.resetCode': {
+      title: 'Make reset code',
+      body: 'For someone who has forgotten their password. Makes a one-time code and a message to send them. It works for 24 hours.'
+    },
+    'admin.role': {
+      title: 'Admin role',
+      body: 'Admins can invite people, manage contributors, undo changes, merge and delete forever. The tree always keeps at least one admin.'
+    },
+    'admin.signOutAll': {
+      title: 'Sign out everywhere',
+      body: 'Ends their sessions on every device. They can connect again with the same nickname and password. For your own account, this device stays connected.'
+    },
+    'admin.disable': {
+      title: 'Disable or enable',
+      body: 'A disabled contributor is signed out and can’t connect or edit, but their edits stay and they can still view with the family link. Enable lets them connect again.'
+    },
+    'admin.cancelInvite': {
+      title: 'Cancel a code',
+      body: 'Stops an unused invite or reset code from working.'
+    },
+    'code.code': {
+      title: 'The code',
+      body: 'Shown only while this is open. Copy it, or share the whole message, before you tap Done.'
+    },
+    'code.share': {
+      title: 'Share',
+      body: 'Sends one message with the link, the code and what to do. If your device can’t share, it copies the message for you to paste.'
+    },
+    'code.link': {
+      title: 'Link',
+      body: 'Opens the right form with the code already filled in.'
+    },
+    'history.view': {
+      title: 'Changes or Deleted',
+      body: 'Changes lists every edit. Deleted lists people, events, photos, notes and family groups that have been removed but can still come back.'
+    },
+    'history.change': {
+      title: 'A change',
+      body: 'What was done, by whom and when. Tap to see the details before and after, and to undo it.'
+    },
+    'history.undo': {
+      title: 'Undo',
+      body: 'Puts back what this change altered and nothing else. If the same thing has been changed again since, it tells you to undo the later change first.'
+    },
+    'history.restore': {
+      title: 'Restore',
+      body: 'Puts a deleted item back where it was.'
+    },
+    'history.purge': {
+      title: 'Delete forever',
+      body: 'Removes the item, its photo file and its details in the history. This can’t be undone.'
+    },
+    'research.view': {
+      title: 'Research lists',
+      body: 'To do, Check and Duplicates. Each covers the whole tree.'
+    },
+    'research.todo': {
+      title: 'To do',
+      body: 'Every open note of the kind “To do”. Tick one off when it is done, or tap the name to open the profile.'
+    },
+    'research.check': {
+      title: 'Check',
+      body: 'Dates that can’t be right, worked out from years, and people with something missing. Tap a heading to list them.'
+    },
+    'research.duplicates': {
+      title: 'Possible duplicates',
+      body: 'Pairs with the same surname, a similar given name and birth years within two years. Relatives often share names, so check before merging.'
+    },
+    'research.notDuplicate': {
+      title: 'Not a duplicate',
+      body: 'Hides this pair for everyone, for good.'
+    },
+    'merge.sheet': {
+      title: 'Merge two records',
+      body: 'Turns two records of one person into one. Events, photos, notes and family links move to the record you keep. Where details differ, you choose. It can be undone from History.'
+    },
+    'merge.swap': {
+      title: 'Swap',
+      body: 'Changes which of the two records is kept.'
+    },
+    'sheet.changePassword': {
+      title: 'Change password',
+      body: 'Choose a new password using your current one. This device stays connected and your other devices are signed out. If you have forgotten it, use “Forgot password” instead.'
+    },
+    'sheet.matches': {
+      title: 'Already in the tree?',
+      body: 'People with the same surname, a similar given name and a birth year close to the one you typed. If it is someone else, tap Add anyway.'
+    },
     'chrome.back': {
       title: 'Back',
       body: 'Returns to the page you were on before this one, like your browser’s back button. If you arrived here from a shared link, it opens the people list instead.'
@@ -52,7 +200,7 @@ window.FamilyTreeHelpCatalog = {
     },
     'chrome.account': {
       title: 'Your account',
-      body: 'If you are a guest, this opens Connect so you can sign in. If you are signed in, it shows your nickname and lets you switch account, reset a password, or sign out. The same nickname and password work on any device.'
+      body: 'If you are a guest, this opens Connect so you can sign in. If you are signed in, it shows your nickname and lets you change your password, switch account or sign out. The same nickname and password work on any device.'
     },
     'chrome.navHome': {
       title: 'Home',
@@ -72,7 +220,7 @@ window.FamilyTreeHelpCatalog = {
     },
     'chrome.navAdmin': {
       title: 'Admin',
-      body: 'Settings for people who administer this tree: invites, storage, and later contributor tools. You still need to connect, and non-admins must enter the admin code.'
+      body: 'For people who administer this tree: contributors, invites, history, settings and storage. You need to connect, and non-admins must enter the admin code.'
     },
     'chrome.credit': {
       title: 'Created by JP',
@@ -252,7 +400,7 @@ window.FamilyTreeHelpCatalog = {
     },
     'person.edit': {
       title: 'Edit this person',
-      body: 'Change names, sex, living flag, and birth or death date and place. Dates can be approximate (abt, bef, Q2 1864). Every save is recorded in the change log.'
+      body: 'Change names, sex, living flag, and birth or death date and place. Dates can be approximate (abt, bef, Q2 1864). Every save is recorded in the history.'
     },
     'person.more': {
       title: 'More actions',
@@ -340,7 +488,7 @@ window.FamilyTreeHelpCatalog = {
     },
     'person.delete': {
       title: 'Delete person',
-      body: 'Soft-deletes this person so they disappear from the tree. An admin can restore them from the change log later. You will be asked to confirm.'
+      body: 'Soft-deletes this person so they disappear from the tree. An admin can restore them later. You will be asked to confirm.'
     },
     'person.relPath': {
       title: 'Relationship path',
@@ -478,7 +626,7 @@ window.FamilyTreeHelpCatalog = {
     },
     'gallery.delete': {
       title: 'Delete this item',
-      body: 'Soft-deletes the media record. You will be asked to confirm. An admin can restore it later from the change log.'
+      body: 'Soft-deletes the media record. You will be asked to confirm. An admin can restore it later.'
     },
 
     'admin.connect': {
@@ -495,7 +643,7 @@ window.FamilyTreeHelpCatalog = {
     },
     'admin.tree': {
       title: 'This tree',
-      body: 'The tree’s name and the share code stored on this device. Rotating the share or admin code, and managing other contributors, arrives in the next collaboration phase. Invites can be issued now.'
+      body: 'The tree’s name and share code, its settings, and buttons to replace the share code or the admin code.'
     },
     'admin.storage': {
       title: 'Storage',
@@ -503,15 +651,11 @@ window.FamilyTreeHelpCatalog = {
     },
     'admin.invite': {
       title: 'Issue an invite',
-      body: 'Creates a one-time register code (optional label, e.g. who it is for). It is shown once — send it in a message. After they register, they sign in with the nickname and password they chose.'
+      body: 'Makes a code that lets one person register as a contributor. It opens with a message and link ready to send. Add a label so you remember who it was for. It works once, for 30 days.'
     },
     'admin.invites': {
       title: 'Pending invites',
-      body: 'Register codes that have not been used yet and have not expired. Once claimed they disappear from this list. The plaintext code is never shown again.'
-    },
-    'admin.copy': {
-      title: 'Copy invite',
-      body: 'Copies the freshly issued code so you can send it. After you leave this result, you cannot see the plaintext again.'
+      body: 'Invites and reset codes that have not been used yet, who made them and when they run out. The codes themselves are not shown again. Cancel stops one from working.'
     },
     'admin.feedback': {
       title: 'Bug and idea reports',
@@ -604,7 +748,7 @@ window.FamilyTreeHelpCatalog = {
     },
     'sheet.reset': {
       title: 'Reset password',
-      body: 'An admin issues a reset code (one use, 24 hours). Enter your nickname, that code and a new password. You will need to Connect again afterwards.'
+      body: 'For when you have forgotten your password. A tree admin makes you a reset code, which works once for 24 hours. Enter it with your nickname and a new password, and this device is connected.'
     },
     'sheet.personForm': {
       title: 'Person form',

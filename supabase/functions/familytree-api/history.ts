@@ -556,15 +556,11 @@ export async function purgeDeleted(pg: Client, tree: Row, auth: Auth, body: Row)
   return { count, filesLeft };
 }
 
-/** Has anyone else changed the tree since `since`? Cheap enough to ask once a minute. */
-export async function pulse(pg: Client, tree: Row, body: Row) {
-  const since = String(Math.max(0, Math.floor(Number(body.since) || 0)));
-  const me = String(body.me || "");
+/** Goes up whenever the tree changes. Cheap enough to ask once a minute. */
+export async function pulse(pg: Client, tree: Row, _body: Row) {
   const r = await pg.queryObject<Row>`
-    SELECT coalesce(max(id), 0) AS version,
-      coalesce(bool_or(id > ${since}::bigint AND coalesce(actor_id::text, '') <> ${me}), false) AS changed
-    FROM familytree.change_log
+    SELECT coalesce(max(id), 0) AS version FROM familytree.change_log
     WHERE tree_id = ${tree.id}::uuid AND target_type NOT IN ('contributors', 'invites', 'trees', 'purge')
   `;
-  return { version: Number(r.rows[0]?.version) || 0, changed: r.rows[0]?.changed === true };
+  return { version: Number(r.rows[0]?.version) || 0 };
 }

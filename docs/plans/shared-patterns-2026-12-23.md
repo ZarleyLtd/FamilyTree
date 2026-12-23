@@ -1,6 +1,6 @@
 # Shared patterns: review and plan
 
-Status: **decisions confirmed 2026-12-23**. Steps 1 (working indicator) and 2 (server and wording) built and released 2026-12-23. Steps 3 and 4 not started. Steps 5 to 9 cover all of Phase 5 in `docs/PLAN.md`; their decisions were confirmed 2026-12-23. Phase 6 is not part of this plan.
+Status: **decisions confirmed 2026-12-23**. Steps 1 (working indicator) and 2 (server and wording) built and released 2026-12-23. Steps 3 to 9 built and tested 2026-12-23, not yet released. Steps 5 to 9 cover all of Phase 5 in `docs/PLAN.md`; their decisions were confirmed 2026-12-23. Phase 6 is not part of this plan.
 
 This plan checks FamilyTree against every `jp-*` shared pattern in `cursor-sites-shared`, using the specs in `ui/`, `installable-app/`, `account/`, `supabase/`, `jp-logo/` and `feedback/`. FamilyTree is the reference app for contextual help and the original reference for accounts. Since then the account pattern has grown (sending invites and reset codes, Change password, "nickname"), and that is the main gap. `mockups/` was left out.
 
@@ -13,7 +13,7 @@ This plan checks FamilyTree against every `jp-*` shared pattern in `cursor-sites
 | Working indicator | Done | Added in step 1 |
 | Contextual help | Done | Reference implementation |
 | Installable app | Done | |
-| User account | **Partly** | Connect, Register (invite) and Reset work; the server can issue reset codes. Missing: a contributor list on the admin page, a way for the admin to make a reset code, Change password, the code sheet and message, invite preview, `?invite=` / `?reset=` links. (Steps 3 and 4; the server side was built in step 2) |
+| User account | Done | Completed in steps 2 to 5 |
 | Shared Supabase | Done | `CLAUDE.md`, `.cursorrules`, `README.md` and `docs/runbook.md` all say never `db push` |
 | JP logo | Done | |
 | Feedback reports | Done | |
@@ -35,7 +35,7 @@ This plan checks FamilyTree against every `jp-*` shared pattern in `cursor-sites
 
 ## Plan
 
-Nine steps, each of which can be released on its own. No database migration is needed. Each step that changes a precached file bumps `CACHE` in `sw.js` (currently `familytree-shell-v10`) and adds any new file to `SHELL`.
+Nine steps, each of which can be released on its own. No database migration is needed. Each step that changes a precached file bumps `CACHE` in `sw.js` (`familytree-shell-v11` after step 9) and adds any new file to `SHELL`.
 
 ### 1. Working indicator (small) — built
 
@@ -71,13 +71,13 @@ The overlay shows above an open sheet without changes: its z-index is 1200 and t
 
 Update `docs/api-contract.md`, then deploy with `supabase functions deploy familytree-api --no-verify-jwt`.
 
-### 3. Change password and the reset flow (small)
+### 3. Change password and the reset flow (small) — built
 
 - **Account sheet, `openAccountMenu` in `shell.js`:** add **Change password** (current password, new password twice) beside "Connect as someone else", "Forgot password…" and Sign out. Add the client method to `api.js`.
 - **After a successful reset:** connect with the new password and carry on as after Connect, as the spec says. At present the app signs out and opens an empty Connect sheet (`shell.js:300`). If that connect fails, open Connect with the nickname filled in.
 - **Help:** add a catalog key for Change password, and correct the Reset entry, which says you need to Connect again afterwards.
 
-### 4. Contributor list, code sheet and links (medium to large)
+### 4. Contributor list, code sheet and links (medium to large) — built
 
 Release these together: the links are no use until the pages that open them exist. Use Alex as the reference (`assets/js/components/code-dialog.js` and `openCodeFromLink` in `account-session.js`), built with FamilyTree's own sheets (`FamilyTreeUI.openSheet`).
 
@@ -119,7 +119,7 @@ Keep `t`, which `tree-access.js` needs. When `home.js` starts:
 
 **Help:** add catalog keys for the contributor list, Make reset code and the code sheet.
 
-### 5. Contributor management (medium to large)
+### 5. Contributor management (medium to large) — built
 
 Needs the Contributors card from step 4. This takes the contributor and invite parts, and changing the admin code, out of Phase 5 in `docs/PLAN.md`. Today nothing in the app can stop someone editing: the server refuses a contributor whose `disabled_at` is set, but nothing sets it.
 
@@ -131,7 +131,7 @@ Needs the Contributors card from step 4. This takes the contributor and invite p
   - Earlier edits keep the name they were made under.
 - `revokeSessions` `{ contributorId }`: sign someone out on every device. If it is your own account, keep this device connected.
 - `revokeInvite` `{ inviteId }`: cancel an unused invite or reset code, by setting its expiry to now.
-- `rotateAdminCode`: make a new admin code, store only its hash and return the code once. Existing admins stay admins. Changing the share code is in step 7.
+- `rotateCodes` `{ which: 'admin' }`: make a new admin code, store only its hash and return the code once. Existing admins stay admins. `{ which: 'share' }` is for step 7.
 - `unlockAdmin`: add a rate limit per account and per IP. It has none now.
 - `listContributors`: add the number of active sessions. A list of individual sessions isn't planned: the table doesn't record which device each one is.
 - Write `change_log` rows for contributor changes, invite cancellations and a new admin code, never including a code or a hash. Leave these rows out of `recentChanges` (decision 9).
@@ -151,7 +151,7 @@ No migration is needed: the existing columns and the `update` action cover all o
 
 **Help and docs:** add catalog keys for the new controls and correct the entries that say these tools come later (`help-catalog.js` lines 37, 75 and 498). Update `docs/api-contract.md`, and tick or reword the Phase 5 item in `docs/PLAN.md`.
 
-### 6. History, undo and restoring deleted items (large)
+### 6. History, undo and restoring deleted items (large) — built
 
 The app already tells people that an admin can restore what they delete, but nothing can yet.
 
@@ -161,12 +161,12 @@ The app already tells people that an admin can restore what they delete, but not
 - **Restore** a deleted item, and **Delete forever** (one item or all of them), which also removes the photo file and the item's details from the history.
 - Family link changes run in one transaction, so a failure part-way leaves nothing half done.
 
-### 7. Tree settings and the share code (small)
+### 7. Tree settings and the share code (small) — built
 
 - Tree card on `admin.html`: change the tree's name, the starting person, and the age after which someone with no death recorded is assumed to have died.
 - **New share code**: everyone needs the new link to view or edit. The confirmation says so.
 
-### 8. Research: to-dos, missing information, duplicates and merging (large)
+### 8. Research: to-dos, missing information, duplicates and merging (large) — built
 
 - New page `research.html` for everyone with the link, linked from Home:
   - **To do:** open to-do notes across the tree; tick them off here or on the profile. Notes can also be edited and deleted.
@@ -175,7 +175,7 @@ The app already tells people that an admin can restore what they delete, but not
 - Adding a person warns about a possible match first, with **Add anyway**.
 - **Merge** (tree admins): pick which details to keep. Events, notes, photos and family links move across. Refused for a parent and child, or for partners. Can be undone from History.
 
-### 9. Live refresh (small)
+### 9. Live refresh (small) — built
 
 - When someone else changes the tree, open pages show "The tree has changed" with **Refresh**, rather than reloading under the reader.
 - Checked once a minute through the Edge Function while the page is visible. This replaces the Realtime table suggested in `docs/PLAN.md`, which would need public read access to the database that this app doesn't allow.

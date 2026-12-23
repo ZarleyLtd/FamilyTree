@@ -40,6 +40,9 @@ window.FamilyTreePerson = (function () {
         state = data;
         renderAll();
         return data;
+      }, function (e) {
+        e.afterSave = true; // for U.saveFailed: what came before this worked
+        throw e;
       });
     }
 
@@ -316,11 +319,18 @@ window.FamilyTreePerson = (function () {
         '" width="' + w + '" height="' + Math.ceil(vbH) + '" role="img" aria-label="Relationship path">' + parts.join('') + '</svg></div>';
     }
 
+    // The person's own fields hold only the first part of a place.
+    function fullPlace(type) {
+      var ev = (state.events || []).filter(function (e) { return e.type === type; })[0];
+      return (ev && ev.placeText) || '';
+    }
+
     function editPerson() {
       var person = p();
       U.openPersonForm({
         title: 'Edit ' + F.shortName(person),
         saveLabel: 'Save changes',
+        editing: true,
         values: {
           given: person.givenNames,
           surname: person.surname,
@@ -329,9 +339,9 @@ window.FamilyTreePerson = (function () {
           sex: person.sex,
           living: person.living,
           birth: person.birthDateText,
-          birthPlace: person.birthPlaceShort,
+          birthPlace: fullPlace('birth'),
           death: person.deathDateText,
-          deathPlace: person.deathPlaceShort
+          deathPlace: fullPlace('death')
         },
         onSave: function (payload) {
           payload.id = person.id;
@@ -343,9 +353,7 @@ window.FamilyTreePerson = (function () {
             .then(function () {
               U.brief('Saved');
             })
-            .catch(function (e) {
-              U.brief(e.message || 'Could not save');
-            });
+            .catch(U.saveFailed);
         }
       });
     }
@@ -359,6 +367,10 @@ window.FamilyTreePerson = (function () {
           person.id +
           '&view=pedigree" data-help="person.moreAncestors">Ancestors chart</a>' +
           '<button class="btn" type="button" id="mSelf" data-help="person.thisIsMe">This is me</button>' +
+          (A.isSignedIn() && A.getMe().role === 'admin'
+            ? '<button class="btn" type="button" id="mMerge" data-help="person.merge">Merge with another record\u2026</button>' +
+              '<a class="btn" href="history.html?id=' + person.id + '" data-help="person.history">History</a>'
+            : '') +
           '<button class="btn btn--danger" type="button" id="mDelete" data-help="person.delete">Delete person</button></div>',
         null,
         function (root) {
@@ -379,11 +391,19 @@ window.FamilyTreePerson = (function () {
                 U.brief(e.message);
               });
           };
+          var merge = U.$('#mMerge', root);
+          if (merge) {
+            merge.onclick = function () {
+              U.openPersonPicker('Who is the same person as ' + F.shortName(person) + '?', function (x) {
+                window.MergeSheet.open(person.id, x.id);
+              }, person.id);
+            };
+          }
           U.$('#mDelete', root).onclick = function () {
             U.closeSheet();
             U.confirm(
               'Delete ' + F.shortName(person) + '?',
-              'They will be removed from the tree. An admin can restore them from the change log later.',
+              'They will be removed from the tree. An admin can restore them later.',
               'Delete',
               function () {
                 WorkingIndicator.withWorking(API.deletePerson(person.id), 'Deleting\u2026')
@@ -549,9 +569,7 @@ window.FamilyTreePerson = (function () {
                   .then(function () {
                     U.brief('Added parent');
                   })
-                  .catch(function (err) {
-                    U.brief(err.message);
-                  });
+                  .catch(U.saveFailed);
               }
             });
           },
@@ -594,7 +612,8 @@ window.FamilyTreePerson = (function () {
               U.brief('Changed parent');
             })
             .catch(function (err) {
-              U.brief(err.message);
+              if (payload.person) U.saveFailed(err);
+              else U.brief(err.message);
             });
         }
         U.chooseNewOrExisting(
@@ -723,7 +742,8 @@ window.FamilyTreePerson = (function () {
                     U.brief('Added child');
                   })
                   .catch(function (err) {
-                    U.brief(err.message);
+                    if (famId || (state.families || [])[0]) U.saveFailed(err);
+                    else U.brief(err.message); // the new family group may already be saved
                   });
               }
             });
@@ -764,9 +784,11 @@ window.FamilyTreePerson = (function () {
                 payload.marriagePlace = U.$('#fMarrPlace', root) && U.$('#fMarrPlace', root).value.trim();
               },
               onSave: function (payload) {
+                var made = false;
                 WorkingIndicator.withWorking(
                   API.createPerson(payload)
                     .then(function (created) {
+                      made = true;
                       var marriage =
                         payload.marriageDate || payload.marriagePlace
                           ? { dateText: payload.marriageDate, placeText: payload.marriagePlace }
@@ -785,7 +807,8 @@ window.FamilyTreePerson = (function () {
                     U.brief('Added partner');
                   })
                   .catch(function (err) {
-                    U.brief(err.message);
+                    if (made) U.brief(err.message);
+                    else U.saveFailed(err);
                   });
               }
             });
@@ -843,7 +866,8 @@ window.FamilyTreePerson = (function () {
                     U.brief('Added sibling');
                   })
                   .catch(function (err) {
-                    U.brief(err.message);
+                    if (par.family) U.saveFailed(err);
+                    else U.brief(err.message); // the unknown parent may already be saved
                   });
               }
             });
@@ -1046,7 +1070,7 @@ window.FamilyTreePerson = (function () {
           };
           U.$('#evDel', root).onclick = function () {
             U.closeSheet();
-            U.confirm('Delete this event?', 'It can be restored later from the change log.', 'Delete', function () {
+            U.confirm('Delete this event?', 'An admin can restore it later.', 'Delete', function () {
               WorkingIndicator.withWorking(
                 API.deleteEvent(ev.id)
                   .then(reload),
@@ -1142,10 +1166,16 @@ window.FamilyTreePerson = (function () {
                 return (
                   '<div class="note note--' +
                   n.kind +
-                  '"><div class="note__kind">' +
-                  (n.kind === 'todo' ? 'To do' : n.kind === 'research' ? 'Research' : 'Note') +
-                  '</div>' +
+                  (n.done ? ' is-done' : '') +
+                  '"><div class="note__head"><span class="note__kind">' +
+                  (n.kind === 'todo' ? (n.done ? 'Done' : 'To do') : n.kind === 'research' ? 'Research' : 'Note') +
+                  '</span><span class="btn-row">' +
+                  (n.kind === 'todo'
+                    ? '<button class="btn btn--sm" type="button" data-help="person.noteDone" data-note-done="' + U.esc(n.id) + '">' + (n.done ? 'Reopen' : 'Mark done') + '</button>'
+                    : '') +
+                  '<button class="btn btn--sm" type="button" data-help="person.noteEdit" data-note-edit="' + U.esc(n.id) + '">Edit</button></span></div><div class="note__text">' +
                   U.esc(n.body) +
+                  '</div>' +
                   '<div class="note__meta">' +
                   U.esc(n.createdBy || '') +
                   ' \u00b7 ' +
@@ -1156,39 +1186,64 @@ window.FamilyTreePerson = (function () {
               .join('')
           : '<p class="empty">No notes yet.</p>') +
         '</div>';
-      U.$('#addNote').onclick = function () {
-        if (!U.requireContributor()) return;
-        U.openSheet(
-          'Add note',
-          '<div data-help="sheet.note"><div class="field"><label>Kind</label><div class="seg seg--block" id="nKind">' +
-            '<button type="button" data-value="note" aria-pressed="true">Note</button>' +
-            '<button type="button" data-value="research" aria-pressed="false">Research</button>' +
-            '<button type="button" data-value="todo" aria-pressed="false">To do</button></div></div>' +
-            '<div class="field"><label>Text</label><textarea id="nBody" rows="4"></textarea></div></div>',
+      U.$('#addNote').onclick = function () { noteSheet(null); };
+      U.$('#notes').onclick = function (e) {
+        var b = e.target.closest('[data-note-done], [data-note-edit]');
+        if (!b || !U.requireContributor()) return;
+        var noteId = b.getAttribute('data-note-done') || b.getAttribute('data-note-edit');
+        var n = list.filter(function (x) { return String(x.id) === noteId; })[0];
+        if (!n) return;
+        if (b.hasAttribute('data-note-edit')) return noteSheet(n);
+        saveNote(API.updateNote({ id: n.id, done: !n.done }), n.done ? 'Reopened' : 'Done');
+      };
+    }
+
+    function saveNote(request, done) {
+      return WorkingIndicator.withWorking(request.then(function () {
+        U.closeSheet();
+        return reload();
+      }), 'Saving\u2026')
+        .then(function () { U.brief(done); })
+        .catch(function (err) { U.brief(err.message); });
+    }
+
+    function noteSheet(n) {
+      if (!U.requireContributor()) return;
+      var kinds = [['note', 'Note'], ['research', 'Research'], ['todo', 'To do']];
+      U.openSheet(
+        n ? 'Edit note' : 'Add note',
+        '<div data-help="sheet.note"><div class="field"><label>Kind</label><div class="seg seg--block" id="nKind">' +
+          kinds.map(function (k) {
+            return '<button type="button" data-value="' + k[0] + '" aria-pressed="' + (k[0] === (n ? n.kind : 'note')) + '">' + k[1] + '</button>';
+          }).join('') +
+          '</div></div>' +
+          '<div class="field"><label for="nBody">Text</label><textarea id="nBody" rows="4">' + U.esc(n ? n.body : '') + '</textarea></div></div>',
+        (n ? '<button class="btn btn--danger" type="button" id="nDel">Delete</button>' : '') +
           '<button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="nSave">Save</button>',
-          function (root) {
-            U.bindSeg(U.$('#nKind', root));
-            U.$('#nSave', root).onclick = function () {
-              var body = U.$('#nBody', root).value.trim();
-              if (!body) return;
-              WorkingIndicator.withWorking(
-                API.createNote({ targetType: 'person', targetId: p().id, kind: U.segValue(U.$('#nKind', root)), body: body })
-                  .then(function () {
-                    U.closeSheet();
-                    return reload();
-                  }),
-                'Saving\u2026'
-              )
-                .then(function () {
-                  U.brief('Note added');
-                })
-                .catch(function (err) {
-                  U.brief(err.message);
-                });
+        function (root) {
+          U.bindSeg(U.$('#nKind', root));
+          U.$('#nSave', root).onclick = function () {
+            var body = U.$('#nBody', root).value.trim();
+            var kind = U.segValue(U.$('#nKind', root));
+            if (!body) {
+              U.brief('Write something first', U.$('#nBody', root));
+              return;
+            }
+            saveNote(
+              n ? API.updateNote({ id: n.id, kind: kind, body: body })
+                : API.createNote({ targetType: 'person', targetId: p().id, kind: kind, body: body }),
+              n ? 'Note saved' : 'Note added'
+            );
+          };
+          if (n) {
+            U.$('#nDel', root).onclick = function () {
+              U.confirm('Delete this note?', 'An admin can restore it later.', 'Delete', function () {
+                saveNote(API.deleteNote(n.id), 'Note removed');
+              });
             };
           }
-        );
-      };
+        }
+      );
     }
   }
 

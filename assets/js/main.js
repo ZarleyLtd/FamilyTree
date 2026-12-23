@@ -17,8 +17,11 @@
     tree: window.FamilyTreeTree,
     gallery: window.FamilyTreeGallery,
     admin: window.FamilyTreeAdmin,
-    feedback: window.FamilyTreeFeedback
+    feedback: window.FamilyTreeFeedback,
+    history: window.FamilyTreeHistory,
+    research: window.FamilyTreeResearch
   };
   var mod = map[page];
   if (mod && typeof mod.init === 'function') mod.init();
+  if (window.LiveRefresh) window.LiveRefresh.init();
 })();

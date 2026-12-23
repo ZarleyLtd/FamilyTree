@@ -16,6 +16,9 @@ window.FamilyTreeUI = (function () {
     { id: 'admin', href: 'admin.html', ico: '\u2699\uFE0F', label: 'Admin', help: 'chrome.navAdmin' }
   ];
 
+  // Pages without a menu entry of their own.
+  var SECTION = { feedback: 'admin', history: 'admin', research: 'home' };
+
   var HELP_BTN =
     '<button type="button" class="app-header__btn" data-help-toggle aria-pressed="false" aria-label="Help: tap, then tap a control" title="Help">?</button>';
 
@@ -125,7 +128,7 @@ window.FamilyTreeUI = (function () {
         '<a href="' +
         n.href +
         '" class="' +
-        (n.id === page || (page === 'feedback' && n.id === 'admin') ? 'is-active' : '') +
+        (n.id === (SECTION[page] || page) ? 'is-active' : '') +
         '" data-help="' +
         n.help +
         '"><span class="ico">' +
@@ -156,6 +159,7 @@ window.FamilyTreeUI = (function () {
         '<br>Same nickname and password work on any device.</p>' +
         '<div class="btn-row" style="flex-direction:column;align-items:stretch">' +
         '<button class="btn" type="button" id="accSwitch" data-help="sheet.connect">Connect as someone else</button>' +
+        '<button class="btn" type="button" id="accPass" data-help="sheet.changePassword">Change password</button>' +
         '<button class="btn" type="button" id="accReset" data-help="sheet.reset">Forgot password\u2026</button>' +
         '<button class="btn btn--danger" type="button" id="accOut" data-help="chrome.account">Sign out</button></div>',
       null,
@@ -164,6 +168,7 @@ window.FamilyTreeUI = (function () {
           closeSheet();
           openConnectSheet();
         };
+        $('#accPass', root).onclick = openChangePasswordSheet;
         $('#accReset', root).onclick = function () {
           closeSheet();
           openResetSheet(me.handle);
@@ -185,11 +190,93 @@ window.FamilyTreeUI = (function () {
     );
   }
 
-  function openConnectSheet() {
+  function openChangePasswordSheet() {
+    openSheet(
+      'Change password',
+      '<div data-help="sheet.changePassword"><p class="muted small">This device stays connected. Any others are signed out and need the new password.</p>' +
+        '<div class="field"><label for="cpNow">Current password</label><input type="password" id="cpNow" autocomplete="current-password" /></div>' +
+        '<div class="field"><label for="cpNew">New password</label><input type="password" id="cpNew" autocomplete="new-password" /><span class="hint">At least 8 characters</span></div>' +
+        '<div class="field"><label for="cpNew2">New password again</label><input type="password" id="cpNew2" autocomplete="new-password" /></div>' +
+        '<p class="form-err small" id="cpErr"></p></div>',
+      '<button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="cpGo">Change password</button>',
+      function (root) {
+        $('#cpGo', root).onclick = function () {
+          var btn = this;
+          var errEl = $('#cpErr', root);
+          errEl.textContent = '';
+          if ($('#cpNew', root).value !== $('#cpNew2', root).value) {
+            errEl.textContent = 'The new passwords do not match';
+            return;
+          }
+          btn.disabled = true;
+          WorkingIndicator.withWorking(
+            API.changePassword({ currentPassword: $('#cpNow', root).value, newPassword: $('#cpNew', root).value }),
+            'Saving\u2026'
+          )
+            .then(function () {
+              closeSheet();
+              brief('Password changed');
+            })
+            .catch(function (e) {
+              errEl.textContent = e.message || 'Could not change the password';
+              btn.disabled = false;
+            });
+        };
+        focusFirstEmpty(root);
+      }
+    );
+  }
+
+  function focusFirstEmpty(root) {
+    setTimeout(function () {
+      var empty = $$('input', root).filter(function (i) { return !i.value; })[0];
+      if (empty) empty.focus();
+    }, 50);
+  }
+
+  // Shown when a link with a code is opened on a device where someone is already connected.
+  function connectedNote(what) {
+    var me = A.isSignedIn() && A.getMe();
+    return me
+      ? '<div class="banner">You are connected here as ' + esc(me.displayName) + '. ' + what + '</div>'
+      : '';
+  }
+
+  /** From index.html?invite=\u2026 or ?reset=\u2026&handle=\u2026 (home.js has already taken them out of the address). */
+  function openCodeFromLink(codes) {
+    if (codes.reset) {
+      openResetSheet(codes.handle, codes.reset, connectedNote('Setting a new password connects this device to the account below instead.'));
+      return;
+    }
+    if (!codes.invite) return;
+    var note = connectedNote('Registering makes a new account and connects this device to it instead. Close this if the invite is not for you.');
+    WorkingIndicator.withWorking(API.previewInvite(codes.invite), 'Checking the invite\u2026').then(
+      function () {
+        openRegisterSheet(codes.invite, note);
+      },
+      function (e) {
+        // Only the server can say it is no good. If it couldn't be asked, Register will find out.
+        if (e.status !== 403) return openRegisterSheet(codes.invite, note);
+        openSheet(
+          'This invite can\u2019t be used',
+          '<p>It may have been used already, cancelled, or run out. Ask whoever sent it for a new invite.</p>' +
+            (A.isSignedIn() ? '' : '<p class="muted small">Already registered? Connect with your nickname and password. You can look around without either.</p>'),
+          '<button class="btn" type="button" data-close>Close</button>' +
+            (A.isSignedIn() ? '' : '<button class="btn btn--primary" type="button" id="invConnect" data-help="sheet.connect">Connect</button>'),
+          function (root) {
+            var b = $('#invConnect', root);
+            if (b) b.onclick = function () { openConnectSheet(); };
+          }
+        );
+      }
+    );
+  }
+
+  function openConnectSheet(prefillHandle) {
     openSheet(
       'Connect as a contributor',
       '<div data-help="sheet.connect"><p class="muted small">Use the nickname and password you chose when you registered.</p>' +
-        '<div class="field"><label for="cnHandle">Nickname</label><input type="text" id="cnHandle" autocomplete="username" placeholder="e.g. siobhan" /></div>' +
+        '<div class="field"><label for="cnHandle">Nickname</label><input type="text" id="cnHandle" autocomplete="username" placeholder="e.g. siobhan" value="' + esc(prefillHandle || '') + '" /></div>' +
         '<div class="field"><label for="cnPass">Password</label><input type="password" id="cnPass" autocomplete="current-password" /></div>' +
         '<p class="small"><a href="#" id="cnForgot" data-help="sheet.reset">Forgot password?</a> \u00b7 <a href="#" id="cnReg" data-help="sheet.register">Register with an invite</a></p>' +
         '<p class="muted small" id="cnErr"></p></div>',
@@ -226,18 +313,17 @@ window.FamilyTreeUI = (function () {
           closeSheet();
           openRegisterSheet();
         };
-        setTimeout(function () {
-          $('#cnHandle', root).focus();
-        }, 50);
+        focusFirstEmpty(root);
       }
     );
   }
 
-  function openRegisterSheet() {
+  function openRegisterSheet(code, noteHtml) {
     openSheet(
       'Register as a contributor',
-      '<div data-help="sheet.register"><p class="muted small">You need a one-time invite from an admin. It cannot be reused. After this, Connect with your nickname and password on any device.</p>' +
-        '<div class="field"><label for="rgInvite">Invite code</label><input type="text" id="rgInvite" placeholder="e.g. N8KQ2M" autocomplete="off" /></div>' +
+      (noteHtml || '') +
+        '<div data-help="sheet.register"><p class="muted small">You need a one-time invite from an admin. It cannot be reused. After this, Connect with your nickname and password on any device.</p>' +
+        '<div class="field"><label for="rgInvite">Invite code</label><input type="text" id="rgInvite" placeholder="e.g. N8KQ2M" autocomplete="off" data-feedback-skip value="' + esc(code || '') + '" /></div>' +
         '<div class="field-row"><div class="field"><label for="rgHandle">Nickname</label><input type="text" id="rgHandle" placeholder="letters, no spaces" autocomplete="username" /></div>' +
         '<div class="field"><label for="rgName">Display name</label><input type="text" id="rgName" placeholder="Shown on edits" /></div></div>' +
         '<div class="field-row"><div class="field"><label for="rgPass">Password</label><input type="password" id="rgPass" autocomplete="new-password" /></div>' +
@@ -272,21 +358,20 @@ window.FamilyTreeUI = (function () {
               $('#rgGo', root).disabled = false;
             });
         };
-        setTimeout(function () {
-          $('#rgInvite', root).focus();
-        }, 50);
+        focusFirstEmpty(root);
       }
     );
   }
 
-  function openResetSheet(prefillHandle) {
+  function openResetSheet(prefillHandle, code, noteHtml) {
     openSheet(
       'Reset password',
-      '<div data-help="sheet.reset"><p class="muted small">The original invite cannot reset a password. Ask an admin to issue a <strong>reset code</strong> (one use, 24 hours). Then enter it here.</p>' +
+      (noteHtml || '') +
+        '<div data-help="sheet.reset"><p class="muted small">The original invite cannot reset a password. Ask an admin to issue a <strong>reset code</strong> (one use, 24 hours). Then enter it here.</p>' +
         '<div class="field"><label for="rsHandle">Nickname</label><input type="text" id="rsHandle" value="' +
         esc(prefillHandle || '') +
         '" autocomplete="username" /></div>' +
-        '<div class="field"><label for="rsCode">Reset code</label><input type="text" id="rsCode" placeholder="from an admin" autocomplete="off" /></div>' +
+        '<div class="field"><label for="rsCode">Reset code</label><input type="text" id="rsCode" placeholder="from an admin" autocomplete="off" data-feedback-skip value="' + esc(code || '') + '" /></div>' +
         '<div class="field"><label for="rsPass">New password</label><input type="password" id="rsPass" autocomplete="new-password" /></div>' +
         '<p class="muted small" id="rsErr"></p></div>',
       '<button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="rsGo">Set new password</button>',
@@ -295,25 +380,33 @@ window.FamilyTreeUI = (function () {
           var errEl = $('#rsErr', root);
           errEl.textContent = '';
           $('#rsGo', root).disabled = true;
+          var handle = $('#rsHandle', root).value;
+          var password = $('#rsPass', root).value;
           WorkingIndicator.withWorking(
-            API.resetPassword({
-              handle: $('#rsHandle', root).value,
-              resetCode: $('#rsCode', root).value,
-              newPassword: $('#rsPass', root).value
-            }),
+            API.resetPassword({ handle: handle, resetCode: $('#rsCode', root).value, newPassword: password })
+              .then(function () {
+                A.signOutLocal();
+                // The new password is set. If this connect fails, they can do it themselves.
+                return API.connect({ handle: handle, password: password }).catch(function () { return null; });
+              }),
             'Saving\u2026'
           )
-            .then(function () {
-              A.signOutLocal();
+            .then(function (data) {
+              if (!data) {
+                openConnectSheet(handle);
+                brief('Password changed \u2013 Connect with the new one');
+                return;
+              }
+              A.setSession(data.sessionToken, data.contributor);
               closeSheet();
-              brief('Password changed \u2013 Connect with the new one');
-              openConnectSheet();
+              location.reload();
             })
             .catch(function (e) {
               errEl.textContent = e.message || 'Could not reset password';
               $('#rsGo', root).disabled = false;
             });
         };
+        focusFirstEmpty(root);
       }
     );
   }
@@ -344,7 +437,14 @@ window.FamilyTreeUI = (function () {
     return false;
   }
 
-  function openSheet(title, bodyHtml, footHtml, onReady) {
+  var lastSheet = null;
+
+  /**
+   * opts.keepOpen: a tap outside doesn't close it (for things that are shown only once).
+   * opts.onClose: called once, however it closes.
+   */
+  function openSheet(title, bodyHtml, footHtml, onReady, opts) {
+    opts = opts || {};
     closeSheet();
     var root = document.createElement('div');
     root.className = 'sheet-backdrop';
@@ -361,16 +461,52 @@ window.FamilyTreeUI = (function () {
       '</div>';
     document.body.appendChild(root);
     root.addEventListener('click', function (e) {
-      if (e.target === root || e.target.closest('[data-close]')) closeSheet();
+      if ((e.target === root && !opts.keepOpen) || e.target.closest('[data-close]')) closeSheet();
     });
+    root.onSheetClose = opts.onClose || null;
     document.body.style.overflow = 'hidden';
     if (onReady) onReady(root);
     return root;
   }
   function closeSheet() {
     var ex = $('#sheet');
-    if (ex) ex.remove();
     document.body.style.overflow = '';
+    if (!ex) return;
+    ex.remove();
+    lastSheet = ex;
+    var done = ex.onSheetClose;
+    ex.onSheetClose = null;
+    if (done) done();
+  }
+
+  // The sheet's buttons stick to its bottom edge, so scrollIntoView can leave the last lines behind them.
+  function scrollToEnd(root) {
+    var s = $('.sheet', root);
+    s.scrollTop = s.scrollHeight;
+  }
+
+  /** A form's save failed after it closed: bring it back as it was, with the reason, so nothing typed is lost. */
+  function saveFailed(e) {
+    if (e && e.afterSave) {
+      brief('Saved, but the page could not be refreshed');
+      return;
+    }
+    var text = (e && e.message) || 'Could not save';
+    if (!lastSheet || $('#sheet')) {
+      brief(text);
+      return;
+    }
+    document.body.appendChild(lastSheet);
+    document.body.style.overflow = 'hidden';
+    var err = $('.js-save-err', lastSheet);
+    if (!err) {
+      err = document.createElement('p');
+      err.className = 'form-err small js-save-err';
+      err.setAttribute('role', 'alert');
+      $('.sheet__body', lastSheet).appendChild(err);
+    }
+    err.textContent = 'Not saved: ' + text;
+    scrollToEnd(lastSheet);
   }
 
   function avatar(p, size) {
@@ -520,11 +656,52 @@ window.FamilyTreeUI = (function () {
           }
           var payload = personPayloadFromForm(root);
           if (cfg.collectExtra) cfg.collectExtra(root, payload);
-          closeSheet();
-          cfg.onSave(payload);
+          var btn = this;
+          var asked = JSON.stringify([payload.person, payload.birth, payload.death]);
+          function save() {
+            closeSheet();
+            cfg.onSave(payload);
+          }
+          // A new person: say so first if they may be in the tree already. Tapping again adds them.
+          if (cfg.editing || asked === btn.dataset.asked) return save();
+          btn.disabled = true;
+          WorkingIndicator.withWorking(API.findMatches({ person: payload.person, birth: payload.birth, death: payload.death }), 'Checking\u2026').then(
+            function (data) {
+              btn.disabled = false;
+              if ($('#sheet') !== root) return;
+              var list = (data && data.matches) || [];
+              if (!list.length) return save();
+              btn.dataset.asked = asked;
+              btn.textContent = 'Add anyway';
+              showMatches(root, list);
+            },
+            function () {
+              // The check is a help, not a gate.
+              if ($('#sheet') === root) save();
+            }
+          );
         };
       }
     );
+  }
+
+  function showMatches(root, list) {
+    var box = $('.js-matches', root);
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'matches js-matches';
+      box.setAttribute('data-help', 'sheet.matches');
+      box.setAttribute('role', 'alert');
+      $('.sheet__body', root).appendChild(box);
+    }
+    box.innerHTML =
+      '<strong>Already in the tree?</strong><p class="small">If ' +
+      (list.length === 1 ? 'this is the same person' : 'one of these is the same person') +
+      ', cancel and use that record instead.</p>' +
+      list.map(function (p) {
+        return personRow(p).replace('<a ', '<a target="_blank" ');
+      }).join('');
+    scrollToEnd(root);
   }
 
   function openPersonPicker(title, onPick, excludeId) {
@@ -600,17 +777,6 @@ window.FamilyTreeUI = (function () {
     );
   }
 
-  function comingSoon(title, blurb) {
-    var main = $('.app-main');
-    if (!main) return;
-    main.innerHTML =
-      '<section class="card"><h2>' +
-      esc(title) +
-      '</h2><p class="muted">' +
-      esc(blurb) +
-      '</p><p class="phase-note">This view is a shell for Phase 0. Editing people, charts and photos arrive in later phases.</p></section>';
-  }
-
   // Tells listeners (the feedback report button) that the signed-in contributor or their role is now known.
   function accountChanged() {
     try {
@@ -651,7 +817,8 @@ window.FamilyTreeUI = (function () {
     requireContributor: requireContributor,
     openSheet: openSheet,
     closeSheet: closeSheet,
-    comingSoon: comingSoon,
+    saveFailed: saveFailed,
+    openCodeFromLink: openCodeFromLink,
     refreshMe: refreshMe,
     avatar: avatar,
     personRow: personRow,

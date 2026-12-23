@@ -45,7 +45,13 @@
         Accept: 'application/json'
       },
       body: JSON.stringify(payload)
-    }).then(parseJsonResponse);
+    }).then(parseJsonResponse).then(function (data) {
+      // LiveRefresh: the tree's version moved on because of this page, not someone else.
+      if (!/^(list|get|find|preview|whoAmI|storageUsage|changeLog|connect|signOut)/.test(action)) {
+        window.dispatchEvent(new Event('familytree-saved'));
+      }
+      return data;
+    });
   }
 
   function withTree(extra) {
@@ -81,6 +87,12 @@
     resetPassword: function (body) {
       return post('resetPassword', withAccess(body));
     },
+    changePassword: function (body) {
+      return post('changePassword', withAccess(body));
+    },
+    previewInvite: function (inviteCode) {
+      return post('previewInvite', withTree({ inviteCode: inviteCode }));
+    },
     signOut: function () {
       return post('signOut', withAccess({}));
     },
@@ -95,6 +107,65 @@
     },
     listInvites: function () {
       return post('listInvites', withAccess({}));
+    },
+    revokeInvite: function (inviteId) {
+      return post('revokeInvite', withAccess({ inviteId: inviteId }));
+    },
+    listContributors: function () {
+      return post('listContributors', withAccess({}));
+    },
+    updateContributor: function (body) {
+      return post('updateContributor', withAccess(body));
+    },
+    revokeSessions: function (contributorId) {
+      return post('revokeSessions', withAccess({ contributorId: contributorId }));
+    },
+    // which: 'admin' or 'share'
+    rotateCodes: function (which) {
+      return post('rotateCodes', withAccess({ which: which }));
+    },
+    getTreeSettings: function () {
+      return post('getTreeSettings', withAccess({}));
+    },
+    updateTreeSettings: function (body) {
+      return post('updateTreeSettings', withAccess(body));
+    },
+    changeLog: function (body) {
+      return post('changeLog', withAccess(body));
+    },
+    revertChange: function (changeId) {
+      return post('revertChange', withAccess({ changeId: changeId }));
+    },
+    listDeleted: function () {
+      return post('listDeleted', withAccess({}));
+    },
+    restoreDeleted: function (type, id) {
+      return post('restoreDeleted', withAccess({ type: type, id: id }));
+    },
+    // { type, id } or { all: true }
+    purgeDeleted: function (body) {
+      return post('purgeDeleted', withAccess(body));
+    },
+    mergePersons: function (body) {
+      return post('mergePersons', withAccess(body));
+    },
+    listTodos: function () {
+      return get('listTodos', withTree({}));
+    },
+    treeCheck: function () {
+      return get('treeCheck', withTree({}));
+    },
+    findDuplicates: function () {
+      return get('findDuplicates', withTree({}));
+    },
+    findMatches: function (body) {
+      return post('findMatches', withTree(body));
+    },
+    dismissDuplicate: function (aId, bId) {
+      return post('dismissDuplicate', withAccess({ aId: aId, bId: bId }));
+    },
+    pulse: function () {
+      return get('pulse', withTree({}));
     },
     stats: function () {
       return get('stats', withTree({}));
@@ -164,6 +235,12 @@
     },
     createNote: function (body) {
       return post('createNote', withAccess(body));
+    },
+    updateNote: function (body) {
+      return post('updateNote', withAccess(body));
+    },
+    deleteNote: function (id) {
+      return post('deleteNote', withAccess({ id: id }));
     },
     setSelfPerson: function (personId) {
       return post('setSelfPerson', withAccess({ personId: personId }));
