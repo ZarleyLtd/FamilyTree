@@ -52,10 +52,13 @@ window.FamilyTreeAdmin = (function () {
         $('#admUnlock').onclick = function () {
           var err = $('#admErr');
           err.textContent = '';
-          API.unlockAdmin($('#adminCode').value)
-            .then(function () {
-              return U.refreshMe();
-            })
+          WorkingIndicator.withWorking(
+            API.unlockAdmin($('#adminCode').value)
+              .then(function () {
+                return U.refreshMe();
+              }),
+            'Unlocking\u2026'
+          )
             .then(function (next) {
               render(tree, next);
             })
@@ -157,7 +160,7 @@ window.FamilyTreeAdmin = (function () {
       $('#invGo').onclick = function () {
         var err = $('#invErr');
         err.textContent = '';
-        API.issueInvite({ purpose: 'register', label: $('#invLabel').value })
+        WorkingIndicator.withWorking(API.issueInvite({ purpose: 'register', label: $('#invLabel').value }), 'Making the invite\u2026')
           .then(function (data) {
             $('#invResult').innerHTML =
               '<p>Invite code (shown once): <span class="code">' +

@@ -1,6 +1,6 @@
 # Shared patterns: review and plan
 
-Status: **decisions confirmed 2026-12-23**. Nothing built yet.
+Status: **decisions confirmed 2026-12-23**. Step 1 (working indicator) built 2026-12-23; steps 2 to 4 not started.
 
 This plan checks FamilyTree against every `jp-*` shared pattern in `cursor-sites-shared`, using the specs in `ui/`, `installable-app/`, `account/`, `supabase/`, `jp-logo/` and `feedback/`. FamilyTree is the reference app for contextual help and the original reference for accounts. Since then the account pattern has grown (sending invites and reset codes, Change password, "nickname"), and that is the main gap. `mockups/` was left out.
 
@@ -10,7 +10,7 @@ This plan checks FamilyTree against every `jp-*` shared pattern in `cursor-sites
 |---|---|---|
 | Brief message | Done | Synced; on every page |
 | Confirm dialog | Done, as allowed | FamilyTree keeps its own sheet-based `ConfirmDialog.show(title, message, label, onYes)` on `openSheet`. `CONFIRM_DIALOG.md` allows that as a "sheet adapter", and `sync-ui.ps1` deliberately doesn't overwrite it. The native `confirm` is only a fallback for when `openSheet` is missing |
-| Working indicator | **Missing** | Uploads and saves only disable the button or change its text (step 1) |
+| Working indicator | Done | Added in step 1 |
 | Contextual help | Done | Reference implementation |
 | Installable app | Done | |
 | User account | **Partly** | Connect, Register (invite) and Reset work; the server can issue reset codes. Missing: a contributor list, a way for the admin to make a reset code, Change password, the code sheet and message, invite preview, `?invite=` / `?reset=` links. The UI says "handle" (steps 2 to 4) |
@@ -20,16 +20,16 @@ This plan checks FamilyTree against every `jp-*` shared pattern in `cursor-sites
 
 ## Decisions (confirmed 2026-12-23)
 
-1. **Who may make reset codes?** tree admins only, from a new contributor list on `admin.html`.
-2. **Change password for every contributor?** yes, from the account sheet, signing out their other devices.
-3. **Working indicator: which actions?** photo upload (after the resize), all person, family, event and note saves, the admin actions, and Connect, Register, Reset and Change password. Not page loads.
-4. **Button names in the messages.** keep FamilyTree's existing labels ("Register with an invite", "Set new password") and word the messages to match them.
+1. **Who may make reset codes?** Tree admins only, from a new contributor list on `admin.html`.
+2. **Change password for every contributor?** Yes, from the account sheet, signing out their other devices.
+3. **Working indicator: which actions?** Photo upload (after the resize), all person, family, event and note saves, the photo viewer actions (added after the review), the admin actions, and Connect, Register, Reset and Change password. Not page loads.
+4. **Button names in the messages.** Keep FamilyTree's existing labels ("Register with an invite", "Set new password") and word the messages to match them.
 
 ## Plan
 
-Four steps, each of which can be released on its own. No database migration is needed. Each step that changes a precached file bumps `CACHE` in `sw.js` (currently `familytree-shell-v8`) and adds any new file to `SHELL`.
+Four steps, each of which can be released on its own. No database migration is needed. Each step that changes a precached file bumps `CACHE` in `sw.js` (currently `familytree-shell-v9`) and adds any new file to `SHELL`.
 
-### 1. Working indicator (small)
+### 1. Working indicator (small) — built
 
 1. Add `FamilyTree` to `$workingTargets` in `cursor-sites-shared/scripts/sync-ui.ps1`, run it and commit in `cursor-sites-shared`. The script syncs every app, so check that no other repo changed unexpectedly.
 2. `@import` `working-indicator.css` in `style.css` beside `brief-message.css`, and load `working-indicator.js` on every page.
@@ -38,6 +38,7 @@ Four steps, each of which can be released on its own. No database migration is n
    - the person, family, event and note saves in `person.js`
    - the other places a person is added: `people.js:249`, `home.js:237` and `tree.js:258`
    - Connect, Register and Reset in `shell.js`
+   - the edit, tag, unlink and delete actions in `lightbox.js`
    - the admin actions in `admin.js`
 
 The overlay shows above an open sheet without changes: its z-index is 1200 and the sheet's is 80.

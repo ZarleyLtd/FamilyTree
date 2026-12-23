@@ -336,16 +336,19 @@
         '<button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="mdSave">Save</button>',
         function (sheet) {
           U().$('#mdSave', sheet).onclick = function () {
-            API().updateMedia({
-              id: m.id,
-              patch: {
-                kind: U().$('#mdKind', sheet).value,
-                title: U().$('#mdTitle', sheet).value.trim(),
-                caption: U().$('#mdCaption', sheet).value.trim(),
-                dateText: U().$('#mdDate', sheet).value.trim(),
-                placeText: U().$('#mdPlace', sheet).value.trim()
-              }
-            }).then(function (data) {
+            WorkingIndicator.withWorking(
+              API().updateMedia({
+                id: m.id,
+                patch: {
+                  kind: U().$('#mdKind', sheet).value,
+                  title: U().$('#mdTitle', sheet).value.trim(),
+                  caption: U().$('#mdCaption', sheet).value.trim(),
+                  dateText: U().$('#mdDate', sheet).value.trim(),
+                  placeText: U().$('#mdPlace', sheet).value.trim()
+                }
+              }),
+              'Saving\u2026'
+            ).then(function (data) {
               U().closeSheet();
               replace(data.media);
               U().brief('Saved');
@@ -360,7 +363,7 @@
         if (!person || !person.id) return;
         var payload = { mediaId: current().id, targetType: 'person', targetId: person.id };
         if (region) payload.region = region;
-        API().linkMedia(payload).then(function (data) {
+        WorkingIndicator.withWorking(API().linkMedia(payload), 'Saving\u2026').then(function (data) {
           tagMode = false;
           replace(data.media);
           U().brief(region ? 'Face tagged' : 'Person added');
@@ -394,12 +397,15 @@
         personName(person) + ' stays linked to the photo, without a box.',
         'Remove tag',
         function () {
-          API().linkMedia({
-            mediaId: current().id,
-            targetType: 'person',
-            targetId: personId,
-            region: null
-          }).then(function (data) {
+          WorkingIndicator.withWorking(
+            API().linkMedia({
+              mediaId: current().id,
+              targetType: 'person',
+              targetId: personId,
+              region: null
+            }),
+            'Saving\u2026'
+          ).then(function (data) {
             replace(data.media);
           }).catch(fail);
         }
@@ -407,12 +413,15 @@
     }
 
     function setProfile(personId) {
-      API().linkMedia({
-        mediaId: current().id,
-        targetType: 'person',
-        targetId: personId,
-        isPrimary: true
-      }).then(function (data) {
+      WorkingIndicator.withWorking(
+        API().linkMedia({
+          mediaId: current().id,
+          targetType: 'person',
+          targetId: personId,
+          isPrimary: true
+        }),
+        'Saving\u2026'
+      ).then(function (data) {
         replace(data.media);
         U().brief('Profile photo set');
       }).catch(fail);
@@ -425,11 +434,14 @@
         (person ? personName(person) : 'They') + ' will no longer be linked to this photo.',
         'Remove',
         function () {
-          API().unlinkMedia({
-            mediaId: current().id,
-            targetType: 'person',
-            targetId: personId
-          }).then(function (data) {
+          WorkingIndicator.withWorking(
+            API().unlinkMedia({
+              mediaId: current().id,
+              targetType: 'person',
+              targetId: personId
+            }),
+            'Removing\u2026'
+          ).then(function (data) {
             replace(data.media);
           }).catch(fail);
         }
@@ -443,7 +455,7 @@
         '\u201c' + (m.title || 'Untitled') + '\u201d will be hidden. An admin can purge it later.',
         'Delete',
         function () {
-          API().deleteMedia(m.id).then(function () {
+          WorkingIndicator.withWorking(API().deleteMedia(m.id), 'Deleting\u2026').then(function () {
             items.splice(i, 1);
             if (!items.length) {
               close();

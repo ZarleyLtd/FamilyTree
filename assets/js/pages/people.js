@@ -246,7 +246,7 @@ window.FamilyTreePeople = (function () {
         title: 'Add a person',
         intro: 'Not connected to anyone yet – you can add parents, partners and children from their profile.',
         onSave: function (payload) {
-          API.createPerson(payload)
+          WorkingIndicator.withWorking(API.createPerson(payload), 'Saving\u2026')
             .then(function (data) {
               location.href = 'person.html?id=' + data.person.id + '&new=1';
             })

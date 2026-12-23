@@ -1,4 +1,4 @@
-var CACHE = 'familytree-shell-v8';
+var CACHE = 'familytree-shell-v9';
 var SHELL = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ var SHELL = [
   './assets/css/contextual-help.css',
   './assets/css/feedback-report.css',
   './assets/css/jp-logo.css',
+  './assets/css/working-indicator.css',
   './assets/icons/icon.svg',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
@@ -35,6 +36,7 @@ var SHELL = [
   './assets/js/utils/layout-hourglass.js',
   './assets/js/utils/layout-pedigree.js',
   './assets/js/utils/tree-access.js',
+  './assets/js/utils/working-indicator.js',
   './assets/js/components/contextual-help.js',
   './assets/js/components/descendants-chart.js',
   './assets/js/components/fan-chart.js',

@@ -255,12 +255,15 @@ window.FamilyTreeTree = (function () {
             defaultSex: n.placeholder === 'father' ? 'M' : 'F',
             defaultSurname: n.placeholder === 'father' ? (child && child.surname) || '' : '',
             onSave: function (payload) {
-              API.addParentToPerson({
-                childId: n.forId,
-                parent: { new: payload.person, birth: payload.birth, death: payload.death },
-                sex: n.placeholder === 'father' ? 'M' : 'F'
-              })
-                .then(load)
+              WorkingIndicator.withWorking(
+                API.addParentToPerson({
+                  childId: n.forId,
+                  parent: { new: payload.person, birth: payload.birth, death: payload.death },
+                  sex: n.placeholder === 'father' ? 'M' : 'F'
+                })
+                  .then(load),
+                'Saving\u2026'
+              )
                 .then(function () {
                   U.brief('Added ' + payload.person.givenNames);
                 })
