@@ -53,7 +53,7 @@ Living-person detail is only returned when `treeCode` is valid (which is every n
 | `createNote` | POST | `{ targetType, targetId, kind?, body }` |
 | `getPedigree` | GET | `{ focusId, generations }` → `{ persons: PersonSummary[], families: FamilyLink[] }` |
 | `recentChanges` | GET | `{ limit? }` → `{ changes: ChangeLogRow[] }` |
-| `stats` | GET | → `{ persons, living, families, media, surnames, withPhoto, missingBirth, longestLived, oldestLiving, commonNames }` |
+| `stats` | GET | → `{ persons, living, families, media, surnames, withPhoto, missingBirth, longestLived, oldestLiving, commonNames }`. `longestLived` includes living people at today's age (`living: true`, `deathYear: null`) |
 
 ## Actions – Phase 2
 

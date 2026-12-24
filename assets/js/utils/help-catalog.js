@@ -330,7 +330,7 @@ window.FamilyTreeHelpCatalog = {
     },
     'home.statistics': {
       title: 'Statistics',
-      body: 'Highlights such as longest lived, oldest living, how many have a photo, and common given names. Names here are links into profiles or the people list — the panel itself is just a summary.'
+      body: 'Highlights such as longest lived (living people count, with their age today), oldest living, how many have a photo, and common given names. Names here are links into profiles or the people list — the panel itself is just a summary.'
     },
     'home.onThisDay': {
       title: 'On this day',

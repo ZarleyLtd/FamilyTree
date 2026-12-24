@@ -302,12 +302,13 @@ window.FamilyTreeHome = (function () {
 
   function statisticsCard(stats) {
     var rows = [];
-    if (stats.longestLived) {
-      var life = stats.longestLived;
+    var life = stats.longestLived;
+    var samePerson = !!(life && stats.oldestLiving && life.id === stats.oldestLiving.id);
+    if (life) {
       rows.push('<div class="otd otd--stack">' + personLink(life, (life.givenNames || '') + ' ' + (life.surname || '')) +
-        '<span class="muted">Longest lived, ' + life.years + ' years</span></div>');
+        '<span class="muted">Longest lived' + (samePerson ? ' and oldest living' : '') + ', ' + life.years + ' years</span></div>');
     }
-    if (stats.oldestLiving) {
+    if (stats.oldestLiving && !samePerson) {
       var old = stats.oldestLiving;
       rows.push('<div class="otd otd--stack">' + personLink(old, (old.givenNames || '') + ' ' + (old.surname || '')) +
         '<span class="muted">Oldest living, born ' + old.birthYear + '</span></div>');

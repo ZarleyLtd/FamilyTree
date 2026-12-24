@@ -609,13 +609,31 @@ async function stats(pg: Client, body: Record<string, unknown>) {
     ORDER BY count DESC, surname
   `;
   const longest = await pg.queryObject<Record<string, unknown>>`
-    SELECT id, given_names, surname, birth_year, death_year,
-           (death_year - birth_year)::int AS years
-    FROM familytree.persons
-    WHERE tree_id = ${tree.id}::uuid AND deleted_at IS NULL
-      AND birth_year IS NOT NULL AND death_year IS NOT NULL
-      AND death_year >= birth_year
-    ORDER BY years DESC, surname
+    -- Living people count too, with their age today. Exact dates give the true age, otherwise the years' difference.
+    SELECT p.id, p.given_names, p.surname, p.birth_year, p.death_year,
+           (p.death_year IS NULL) AS living,
+           (CASE
+             WHEN b.date_sort IS NOT NULL AND (p.death_year IS NULL OR d.date_sort IS NOT NULL)
+               THEN date_part('year', age(coalesce(d.date_sort, current_date), b.date_sort))
+             ELSE coalesce(p.death_year, date_part('year', current_date)) - p.birth_year
+           END)::int AS years
+    FROM familytree.persons p
+    LEFT JOIN LATERAL (
+      SELECT e.date_sort FROM familytree.events e
+      WHERE e.person_id = p.id AND e.type = 'birth' AND e.deleted_at IS NULL AND e.date_qualifier = 'exact'
+        AND date_part('year', e.date_sort) = p.birth_year
+      LIMIT 1
+    ) b ON true
+    LEFT JOIN LATERAL (
+      SELECT e.date_sort FROM familytree.events e
+      WHERE e.person_id = p.id AND e.type = 'death' AND e.deleted_at IS NULL AND e.date_qualifier = 'exact'
+        AND date_part('year', e.date_sort) = p.death_year
+      LIMIT 1
+    ) d ON true
+    WHERE p.tree_id = ${tree.id}::uuid AND p.deleted_at IS NULL
+      AND p.birth_year IS NOT NULL
+      AND (p.death_year >= p.birth_year OR (p.death_year IS NULL AND p.is_living IS DISTINCT FROM false))
+    ORDER BY years DESC, p.birth_year, p.surname, p.id
     LIMIT 1
   `;
   const oldest = await pg.queryObject<Record<string, unknown>>`
@@ -625,7 +643,7 @@ async function stats(pg: Client, body: Record<string, unknown>) {
       AND birth_year IS NOT NULL
       AND death_year IS NULL
       AND is_living IS DISTINCT FROM false
-    ORDER BY birth_year ASC
+    ORDER BY birth_year ASC, surname, id
     LIMIT 1
   `;
   const names = await pg.queryObject<{ name: string; count: number }>`
@@ -659,7 +677,8 @@ async function stats(pg: Client, body: Record<string, unknown>) {
         givenNames: longRow.given_names,
         surname: longRow.surname,
         birthYear: asNum(longRow.birth_year),
-        deathYear: asNum(longRow.death_year),
+        deathYear: longRow.death_year == null ? null : asNum(longRow.death_year),
+        living: longRow.living === true,
         years: asNum(longRow.years),
       }
       : null,
