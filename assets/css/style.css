@@ -101,7 +101,10 @@ p { margin: 0 0 .6rem; }
   --jp-logo-color: var(--accent); --jp-logo-focus: var(--accent);
 }
 .app-main--flush + .app-credit { display: none; } /* the tree page is a full-screen chart */
-html, body { overflow-x: hidden; }
+/* No sideways page scroll. Not "hidden" on both: that makes body a scroll box of its own, so sticky
+   elements stop sticking and report pictures are cut off one screen down the page. */
+html { overflow-x: hidden; }
+body { overflow-x: clip; }
 .app-main--flush { padding: 0; max-width: none; }
 
 .tabbar {
