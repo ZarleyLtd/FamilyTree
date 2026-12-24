@@ -152,6 +152,45 @@ window.FamilyTreeUI = (function () {
     }
     var tab = $('.tabbar');
     if (tab) tab.innerHTML = links;
+    watchTabbar();
+  }
+
+  // Phones: the menu slides away while reading down and returns on a small scroll up, near the top
+  // and at the end of the page, where it sits above the JP logo.
+  var watching = false;
+  function watchTabbar() {
+    var tab = $('.tabbar');
+    var credit = $('.app-credit');
+    if (watching || !tab || !credit) return;
+    watching = true;
+    var from = window.scrollY; // where the current direction started
+    var last = from;
+    var down = false;
+    var queued = false;
+    function update() {
+      queued = false;
+      var y = Math.max(0, window.scrollY);
+      if (y !== last && y > last !== down) {
+        down = y > last;
+        from = last;
+      }
+      last = y;
+      var left = document.documentElement.scrollHeight - window.innerHeight - y;
+      var shown = getComputedStyle(tab).display !== 'none';
+      var lift = shown ? Math.max(0, credit.offsetHeight - left) : 0;
+      document.body.style.setProperty('--tabbar-lift', lift + 'px');
+      if (!shown || y < 60 || left <= credit.offsetHeight + tab.offsetHeight) document.body.classList.remove('tabbar-away');
+      else if (Math.abs(y - from) > 12) document.body.classList.toggle('tabbar-away', down);
+    }
+    function queue() {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(update);
+    }
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    if (window.ResizeObserver) new ResizeObserver(queue).observe(document.body);
+    queue();
   }
 
   function openAccountMenu() {
