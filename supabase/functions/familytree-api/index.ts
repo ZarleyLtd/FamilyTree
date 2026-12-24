@@ -16,6 +16,7 @@ import * as FB from "./feedback.ts";
 import * as AD from "./admin.ts";
 import * as H from "./history.ts";
 import * as R from "./research.ts";
+import { changeLinks } from "./links.ts";
 import { mergePersons } from "./merge.ts";
 import { checkPassword, hashPassword, randomCode, sha256Hex, statusErr } from "./util.ts";
 
@@ -706,7 +707,8 @@ async function recentChanges(pg: Client, body: Record<string, unknown>) {
     ORDER BY created_at DESC
     LIMIT ${limit}
   `;
-  const changes = r.rows.map((c) => ({
+  const links = await changeLinks(pg, String(tree.id), r.rows);
+  const changes = r.rows.map((c, i) => ({
     id: String(c.id),
     actorId: c.actor_id,
     actorName: c.actor_name,
@@ -715,6 +717,7 @@ async function recentChanges(pg: Client, body: Record<string, unknown>) {
     targetId: c.target_id,
     summary: c.summary,
     createdAt: c.created_at,
+    link: links[i],
   }));
   return ok({ changes });
 }

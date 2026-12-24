@@ -25,7 +25,7 @@ window.FamilyTreeGallery = (function () {
       .then(function () {
         U.renderShell({ title: 'Photos', subtitle: treeName });
         paint();
-        return load();
+        return load().then(openLinked);
       })
       .catch(function () {
         location.replace('index.html');
@@ -75,6 +75,22 @@ window.FamilyTreeGallery = (function () {
       }).catch(function (err) {
         U.$('#grid').innerHTML = '<p class="empty">' + U.esc(err.message || 'Could not load photos') + '</p>';
       });
+    }
+
+    // gallery.html?media=<id> (from Recent changes and On this day) opens that photo.
+    function openLinked() {
+      var url = new URL(location.href);
+      var id = url.searchParams.get('media');
+      if (!id) return;
+      url.searchParams.delete('media');
+      history.replaceState(history.state, '', url);
+      var list = filtered();
+      var at = list.map(function (m) { return m.id; }).indexOf(id);
+      if (at < 0) {
+        if (all.length) U.brief('That photo is no longer here', null, 2500);
+        return;
+      }
+      window.Lightbox.open(list, at, { onChange: function () { load(); } });
     }
 
     function yearOf(m) {

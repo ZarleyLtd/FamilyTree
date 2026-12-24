@@ -160,14 +160,12 @@ window.FamilyTreeHome = (function () {
       changes && changes.length
         ? changes
             .map(function (c) {
-                var href =
-                c.targetType === 'persons' && c.targetId
-                  ? 'person.html?id=' + c.targetId
-                  : 'people.html';
+              // Nothing left to open (a deleted person or photo): a plain row.
+              var tag = c.link ? 'a' : 'div';
               return (
-                '<a class="change" data-help="home.changes" href="' +
-                href +
-                '" style="color:inherit;text-decoration:none"><span class="change__who">' +
+                '<' + tag + ' class="change" data-help="home.changes"' +
+                (c.link ? ' href="' + U.esc(linkHref(c.link)) + '"' : '') +
+                ' style="color:inherit;text-decoration:none"><span class="change__who">' +
                 U.esc((c.actorName || '?')[0]) +
                 '</span><span class="change__body">' +
                 U.esc(c.summary || c.action) +
@@ -175,7 +173,7 @@ window.FamilyTreeHome = (function () {
                 U.esc(c.actorName || '') +
                 ' \u00b7 ' +
                 U.esc(F.relativeTime(c.createdAt)) +
-                '</div></span></a>'
+                '</div></span></' + tag + '>'
               );
             })
             .join('')
@@ -291,6 +289,11 @@ window.FamilyTreeHome = (function () {
     });
   }
 
+  function linkHref(link) {
+    var id = encodeURIComponent(link.id);
+    return link.page === 'gallery' ? 'gallery.html?media=' + id : 'person.html?id=' + id;
+  }
+
   function stat(n, label) {
     return '<div class="stat"><div class="stat__n">' + (n || 0) + '</div><div class="stat__l">' + label + '</div></div>';
   }
@@ -335,7 +338,7 @@ window.FamilyTreeHome = (function () {
           : (item.label || ((item.type === 'birth' ? 'Born' : item.type === 'death' ? 'Died' : item.type === 'marriage' ? 'Married' : (item.title || item.type || 'Event')) +
             (((item.givenNames || '') + ' ' + (item.surname || '')).trim() ? ': ' + ((item.givenNames || '') + ' ' + (item.surname || '')).trim() : '')));
         var ago = item.yearsAgo === 0 ? 'today' : item.yearsAgo ? item.yearsAgo + ' years ago' : '';
-        var href = item.personId ? 'person.html?id=' + encodeURIComponent(item.personId) : (item.kind === 'media' ? 'gallery.html' : 'people.html');
+        var href = item.personId ? 'person.html?id=' + encodeURIComponent(item.personId) : (item.kind === 'media' && item.id ? linkHref({ page: 'gallery', id: item.id }) : 'people.html');
         return '<a class="otd" href="' + href + '"><span class="otd__year">' + U.esc(item.year || '') +
           '</span><span><div class="tl__title">' + U.esc(what) + '</div><div class="tl__meta">' + U.esc(ago) +
           (item.placeText ? ' \u00b7 ' + U.esc(item.placeText) : '') + '</div></span></a>';
