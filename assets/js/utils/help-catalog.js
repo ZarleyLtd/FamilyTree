@@ -195,12 +195,12 @@ window.FamilyTreeHelpCatalog = {
       body: 'Opens the people list so you can search by name, nickname or year. On some pages there is also a search box in the page itself.'
     },
     'chrome.share': {
-      title: 'Copy link',
-      body: 'Copies a link to this page that includes the family share code. Anyone you send it to can view the same tree, including living people. It does not give them permission to edit.'
+      title: 'Share app link',
+      body: 'Shares or copies a link to the front page of this tree, with the family share code in it. To send one person or chart, use Share on that page. Anyone you send it to can view the same tree, including living people. It does not give them permission to edit.'
     },
     'chrome.account': {
       title: 'Your account',
-      body: 'If you are a guest, this opens Connect so you can sign in. If you are signed in, it shows your nickname and lets you change your password, switch account or sign out. The same nickname and password work on any device.'
+      body: 'If you are a guest, this opens Connect so you can sign in. If you are signed in, it shows your nickname and lets you share the app link, change your password, switch account or sign out. The same nickname and password work on any device.'
     },
     'chrome.navHome': {
       title: 'Home',

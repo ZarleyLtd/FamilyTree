@@ -49,8 +49,23 @@ window.FamilyTreeUI = (function () {
     }
   }
 
+  // The tree's front page with the share code, wherever you are. Phones offer their share menu.
+  function shareAppLink(anchor) {
+    var url = A.shareUrl('index.html');
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+      navigator.share({ title: 'Family Tree', url: url }).catch(function (e) {
+        if (!e || e.name !== 'AbortError') copyLink(url, anchor);
+      });
+      return;
+    }
+    copyLink(url, anchor);
+  }
+
   function copyPageLink(anchor) {
-    var url = A.shareUrl();
+    copyLink(A.shareUrl(), anchor);
+  }
+
+  function copyLink(url, anchor) {
     function done() {
       brief('Link copied', anchor);
     }
@@ -111,17 +126,12 @@ window.FamilyTreeUI = (function () {
         (opts.search !== false && !opts.landing
           ? '<a class="app-header__btn" href="people.html" aria-label="Search" data-help="chrome.search">\uD83D\uDD0D</a>'
           : '') +
-        (!opts.landing && A.getShareCode()
-          ? '<button type="button" class="app-header__btn" id="shareLink" aria-label="Copy link" data-help="chrome.share">\uD83D\uDD17</button>'
-          : '') +
         HELP_BTN +
         (opts.landing ? '' : chip);
       var chipEl = $('#meChip');
       if (chipEl) chipEl.addEventListener('click', openAccountMenu);
       var backEl = $('#backBtn');
       if (backEl) backEl.addEventListener('click', goBack);
-      var shareEl = $('#shareLink');
-      if (shareEl) shareEl.addEventListener('click', function () { copyPageLink(shareEl); });
     }
     var links = NAV.map(function (n) {
       return (
@@ -158,12 +168,14 @@ window.FamilyTreeUI = (function () {
         esc(me.role) +
         '<br>Same nickname and password work on any device.</p>' +
         '<div class="btn-row" style="flex-direction:column;align-items:stretch">' +
+        '<button class="btn" type="button" id="accShare" data-help="chrome.share">Share app link</button>' +
         '<button class="btn" type="button" id="accSwitch" data-help="sheet.connect">Connect as someone else</button>' +
         '<button class="btn" type="button" id="accPass" data-help="sheet.changePassword">Change password</button>' +
         '<button class="btn" type="button" id="accReset" data-help="sheet.reset">Forgot password\u2026</button>' +
         '<button class="btn btn--danger" type="button" id="accOut" data-help="chrome.account">Sign out</button></div>',
       null,
       function (root) {
+        $('#accShare', root).onclick = function () { shareAppLink(this); };
         $('#accSwitch', root).onclick = function () {
           closeSheet();
           openConnectSheet();
@@ -279,7 +291,10 @@ window.FamilyTreeUI = (function () {
         '<div class="field"><label for="cnHandle">Nickname</label><input type="text" id="cnHandle" autocomplete="username" placeholder="e.g. siobhan" value="' + esc(prefillHandle || '') + '" /></div>' +
         '<div class="field"><label for="cnPass">Password</label><input type="password" id="cnPass" autocomplete="current-password" /></div>' +
         '<p class="small"><a href="#" id="cnForgot" data-help="sheet.reset">Forgot password?</a> \u00b7 <a href="#" id="cnReg" data-help="sheet.register">Register with an invite</a></p>' +
-        '<p class="muted small" id="cnErr"></p></div>',
+        '<p class="muted small" id="cnErr"></p></div>' +
+        (A.getShareCode()
+          ? '<button class="btn btn--block" type="button" id="cnShare" data-help="chrome.share">Share app link</button>'
+          : ''),
       '<button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="cnGo">Connect</button>',
       function (root) {
         function go() {
@@ -299,6 +314,7 @@ window.FamilyTreeUI = (function () {
               $('#cnGo', root).disabled = false;
             });
         }
+        if ($('#cnShare', root)) $('#cnShare', root).onclick = function () { shareAppLink(this); };
         $('#cnGo', root).onclick = go;
         $('#cnPass', root).addEventListener('keydown', function (e) {
           if (e.key === 'Enter') go();
