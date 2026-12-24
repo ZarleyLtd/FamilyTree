@@ -102,6 +102,22 @@ window.FamilyTreeUI = (function () {
     var page = document.body.dataset.page;
     var me = A.getMe();
     var signedIn = A.isSignedIn();
+    var links = NAV.map(function (n) {
+      var active = n.id === (SECTION[page] || page);
+      return (
+        '<a href="' +
+        n.href +
+        '"' +
+        (active ? ' class="is-active" aria-current="page"' : '') +
+        ' data-help="' +
+        n.help +
+        '"><span class="ico" aria-hidden="true">' +
+        n.ico +
+        '</span><span>' +
+        n.label +
+        '</span></a>'
+      );
+    }).join('');
     var header = $('.app-header');
     if (header) {
       var chip = signedIn
@@ -123,6 +139,7 @@ window.FamilyTreeUI = (function () {
         esc(opts.title || 'Family tree') +
         (opts.subtitle ? '<small>' + esc(opts.subtitle) + '</small>' : '') +
         '</div>' +
+        (opts.landing ? '' : '<nav class="topnav" aria-label="Main">' + links + '</nav>') +
         (opts.search !== false && !opts.landing
           ? '<a class="app-header__btn" href="people.html" aria-label="Search" data-help="chrome.search">\uD83D\uDD0D</a>'
           : '') +
@@ -133,25 +150,8 @@ window.FamilyTreeUI = (function () {
       var backEl = $('#backBtn');
       if (backEl) backEl.addEventListener('click', goBack);
     }
-    var links = NAV.map(function (n) {
-      return (
-        '<a href="' +
-        n.href +
-        '" class="' +
-        (n.id === (SECTION[page] || page) ? 'is-active' : '') +
-        '" data-help="' +
-        n.help +
-        '"><span class="ico">' +
-        n.ico +
-        '</span><span>' +
-        n.label +
-        '</span></a>'
-      );
-    }).join('');
     var tab = $('.tabbar');
     if (tab) tab.innerHTML = links;
-    var side = $('.sidenav');
-    if (side) side.innerHTML = links;
   }
 
   function openAccountMenu() {

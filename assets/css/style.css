@@ -50,6 +50,7 @@ body {
   line-height: 1.45;
   -webkit-text-size-adjust: 100%;
   min-height: 100vh;
+  display: flex; flex-direction: column;
 }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -66,7 +67,7 @@ p { margin: 0 0 .6rem; }
 /* ---------- shell ---------- */
 .app-header {
   position: sticky; top: 0; z-index: 30;
-  height: var(--header-h);
+  height: var(--header-h); flex: none;
   display: flex; align-items: center; gap: .6rem;
   padding: 0 .9rem;
   background: rgba(244, 239, 230, .92);
@@ -91,7 +92,7 @@ p { margin: 0 0 .6rem; }
 
 .app-main {
   padding: 1rem .9rem 1rem;
-  max-width: 1100px; margin: 0 auto; width: 100%; min-width: 0;
+  max-width: 1100px; margin: 0 auto; width: 100%; min-width: 0; flex: 1 0 auto;
 }
 /* "Created by" JP logo credit (cursor-sites-shared/jp-logo) after the page content. On phones it
    carries the clearance for the fixed tab bar that .app-main used to have. */
@@ -120,31 +121,27 @@ body { overflow-x: clip; }
 }
 .tabbar a .ico { font-size: 1.25rem; line-height: 1; }
 .tabbar a.is-active { color: var(--accent); }
-.sidenav { display: none; }
+.topnav { display: none; } /* the same menu, in the header on wide screens */
 
 @media (min-width: 760px) {
-  body { display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: var(--header-h) 1fr; min-height: 100vh; }
-  .app-main { min-width: 0; }
-  .app-header { grid-column: 1 / -1; }
-  .sidenav {
-    display: flex; flex-direction: column; gap: .2rem;
-    padding: 1rem .7rem; border-right: 1px solid var(--line);
-    position: sticky; top: var(--header-h); height: calc(100vh - var(--header-h));
+  .topnav { display: flex; flex: none; gap: .15rem; }
+  .topnav a {
+    display: flex; align-items: center; gap: .4rem;
+    padding: .45rem .7rem; border-radius: 999px;
+    color: var(--ink); font-size: .92rem; font-weight: 600; text-decoration: none;
   }
-  .sidenav a {
-    display: flex; align-items: center; gap: .7rem;
-    padding: .6rem .8rem; border-radius: var(--radius-sm);
-    color: var(--ink); font-weight: 600; text-decoration: none;
-  }
-  .sidenav a .ico { width: 1.4rem; text-align: center; }
-  .sidenav a:hover { background: rgba(0,0,0,.04); }
-  .sidenav a.is-active { background: var(--accent-soft); color: var(--accent); }
-  .sidenav__foot { margin-top: auto; font-size: .75rem; color: var(--muted); padding: .6rem .8rem; }
+  .topnav a .ico { display: none; }
+  .topnav a:hover { background: rgba(0,0,0,.05); }
+  .topnav a.is-active { background: var(--accent-soft); color: var(--accent); }
   .tabbar { display: none; }
   .app-main { padding: 1.4rem 1.6rem 2rem; }
   .app-main--flush { padding: 0; }
-  .app-credit { grid-column: 2; padding: 0 1.6rem 1.4rem; }
-  .sidenav { grid-row: 2 / span 2; } /* so the credit row sits beside the menu, not below it */
+  .app-credit { padding: 0 1.6rem 1.4rem; }
+}
+@media (min-width: 1000px) {
+  .topnav { gap: .3rem; }
+  .topnav a { padding: .45rem .9rem; }
+  .topnav a .ico { display: inline; }
 }
 
 /* ---------- primitives ---------- */
@@ -391,6 +388,25 @@ body { overflow-x: clip; }
 }
 .quick:hover { text-decoration: none; background: var(--accent-soft); }
 .quick .ico { font-size: 1.4rem; }
+@media (min-width: 760px) {
+  /* The menu is in the header, so only what it doesn't have stays, beside the name. */
+  .home-me { display: flex; align-items: center; gap: 1rem; }
+  .home-me .hero-me { flex: 1; min-width: 0; }
+  .home-me .quick-grid { display: flex; margin: 0; }
+  .home-me .quick { flex-direction: row; gap: .5rem; padding: .55rem 1rem; font-size: .85rem; border-radius: 999px; }
+  .home-me .quick .ico { font-size: 1rem; }
+  .home-me .quick--menu { display: none; }
+}
+/* Two columns that fill up separately, so a short card leaves no gap beside a long one.
+   On narrow screens the columns dissolve and Research goes last. */
+.home-cols { display: grid; gap: 0 .9rem; margin-top: .9rem; }
+.home-cols .card { min-width: 0; }
+.home-col { display: contents; }
+.home-research { order: 1; }
+@media (min-width: 900px) {
+  .home-cols { grid-template-columns: 1.3fr 1fr; align-items: start; }
+  .home-col { display: block; min-width: 0; }
+}
 .search-results { position: absolute; left: 0; right: 0; top: calc(100% + .4rem); background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow); padding: .3rem .6rem; z-index: 20; max-height: 60vh; overflow: auto; }
 .search-results .person-row { padding-left: .2rem; padding-right: .2rem; }
 .search-wrap { position: relative; margin-bottom: 1rem; }
@@ -683,11 +699,7 @@ body.lightbox-open { overflow: hidden; }
 .banner button { background: none; border: none; color: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
 
 /* ---------- landing (no share code) ---------- */
-body.page-landing {
-  display: block;
-  grid-template-columns: none;
-}
-body.page-landing .sidenav,
+body.page-landing { display: block; }
 body.page-landing .tabbar,
 body.page-landing .fab { display: none !important; }
 body.page-landing .app-header { justify-content: flex-start; }

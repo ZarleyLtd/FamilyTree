@@ -137,10 +137,10 @@ window.FamilyTreeHome = (function () {
         U.esc(me.role) +
         ' \u00b7 Connect on any device with this nickname</div></div></div>' +
         '<div class="quick-grid">' +
-        '<a class="quick" href="tree.html" data-help="home.quickTree"><span class="ico">\uD83C\uDF33</span>Tree</a>' +
-        '<a class="quick" href="people.html" data-help="home.quickPeople"><span class="ico">\uD83D\uDC65</span>People</a>' +
+        '<a class="quick quick--menu" href="tree.html" data-help="home.quickTree"><span class="ico">\uD83C\uDF33</span>Tree</a>' +
+        '<a class="quick quick--menu" href="people.html" data-help="home.quickPeople"><span class="ico">\uD83D\uDC65</span>People</a>' +
         '<a class="quick" href="#" id="qAdd" data-help="home.quickAdd"><span class="ico">\u2795</span>Add person</a>' +
-        '<a class="quick" href="admin.html" data-help="home.quickAdmin"><span class="ico">\u2699\uFE0F</span>Admin</a>' +
+        '<a class="quick quick--menu" href="admin.html" data-help="home.quickAdmin"><span class="ico">\u2699\uFE0F</span>Admin</a>' +
         '</div>';
     } else {
       hero =
@@ -150,8 +150,8 @@ window.FamilyTreeHome = (function () {
         '</div>' +
         '<div class="muted small">Viewing as a guest. Connect to add people and photos.</div></div></div>' +
         '<div class="quick-grid">' +
-        '<a class="quick" href="tree.html" data-help="home.quickTree"><span class="ico">\uD83C\uDF33</span>Tree</a>' +
-        '<a class="quick" href="people.html" data-help="home.quickPeople"><span class="ico">\uD83D\uDC65</span>People</a>' +
+        '<a class="quick quick--menu" href="tree.html" data-help="home.quickTree"><span class="ico">\uD83C\uDF33</span>Tree</a>' +
+        '<a class="quick quick--menu" href="people.html" data-help="home.quickPeople"><span class="ico">\uD83D\uDC65</span>People</a>' +
         '<a class="quick" href="#" id="qAdd" data-help="home.quickAdd"><span class="ico">\u2795</span>Add person</a>' +
         '<a class="quick" href="#" id="qConnect" data-help="home.quickConnect"><span class="ico">\uD83D\uDD11</span>Connect</a>' +
         '</div>';
@@ -199,7 +199,7 @@ window.FamilyTreeHome = (function () {
       '<div class="search-wrap" data-help="home.search">' +
       '<div class="search"><span class="ico">\uD83D\uDD0D</span><input type="search" id="homeSearch" placeholder="Search people, e.g. a surname or year" autocomplete="off" /></div>' +
       '<div class="search-results hidden" id="homeResults"></div></div>' +
-      '<section class="card" id="meCard">' +
+      '<section class="card home-me" id="meCard">' +
       hero +
       '</section>' +
       '<div class="stat-grid" data-help="home.stats">' +
@@ -208,21 +208,20 @@ window.FamilyTreeHome = (function () {
       stat(stats.families, 'families') +
       stat(stats.media, 'photos & documents') +
       '</div>' +
-      '<div class="two-col" style="margin-top:.9rem">' +
+      '<div class="home-cols"><div class="home-col">' +
       '<section class="card" data-help="home.changes"><div class="card__head"><h2>Recent changes</h2></div><div id="changes">' +
       changeHtml +
       '</div></section>' +
+      '<section class="card home-research" data-help="home.research"><div class="card__head"><h2>Research</h2><a class="btn btn--sm" href="research.html">Open</a></div>' +
+      '<p class="muted small" style="margin:0">Things still to find out, gaps and dates to check, and people who may be in the tree twice.</p></section>' +
+      '</div><div class="home-col">' +
       '<section class="card" data-help="home.surnames"><div class="card__head"><h2>Surnames</h2><a class="btn btn--sm btn--ghost" href="people.html">People</a></div>' +
       '<div class="chip-row" id="surnames" style="flex-wrap:wrap">' +
       surnameHtml +
       '</div></section>' +
-      '</div>' +
-      '<div class="two-col" style="margin-top:.9rem">' +
       statisticsCard(stats) +
       onThisDayCard(today) +
-      '</div>' +
-      '<section class="card" data-help="home.research"><div class="card__head"><h2>Research</h2><a class="btn btn--sm" href="research.html">Open</a></div>' +
-      '<p class="muted small" style="margin:0">Things still to find out, gaps and dates to check, and people who may be in the tree twice.</p></section>' +
+      '</div></div>' +
       '<button class="fab" id="fabAdd" aria-label="Add person" title="Add person" data-help="home.fab">+</button>';
 
     function addPerson(prefill) {
