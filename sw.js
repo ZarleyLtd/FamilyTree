@@ -1,4 +1,4 @@
-var CACHE = 'familytree-shell-v12';
+var CACHE = 'familytree-shell-v13';
 var SHELL = [
   './',
   './index.html',
@@ -66,7 +66,8 @@ var SHELL = [
 
 self.addEventListener('install', function (event) {
   event.waitUntil(caches.open(CACHE).then(function (cache) {
-    return cache.addAll(SHELL);
+    // Straight from the server, not the browser's own stored copies.
+    return cache.addAll(SHELL.map(function (path) { return new Request(path, { cache: 'reload' }); }));
   }));
   self.skipWaiting();
 });
@@ -83,7 +84,9 @@ self.addEventListener('activate', function (event) {
 self.addEventListener('fetch', function (event) {
   var url = new URL(event.request.url);
   if (url.origin !== self.location.origin || event.request.method !== 'GET') return;
-  event.respondWith(fetch(event.request).then(function (response) {
+  // no-cache: ask the server whether each file has changed. GitHub Pages lets browsers reuse files for
+  // 10 minutes, so a new release would otherwise show up late, or half old and half new.
+  event.respondWith(fetch(event.request, { cache: 'no-cache' }).then(function (response) {
     // An invite or reset link has a one-time code in its address: don't keep it on the device.
     if (url.searchParams.has('invite') || url.searchParams.has('reset')) return response;
     var copy = response.clone();
