@@ -405,11 +405,12 @@ body.tabbar-away .tabbar:not(:focus-within) { transform: translateY(100%); }
   .home-me .quick--menu { display: none; }
 }
 /* Two columns that fill up separately, so a short card leaves no gap beside a long one.
-   On narrow screens the columns dissolve and Research goes last. */
+   On narrow screens the columns dissolve, and Research then Recent changes go last. */
 .home-cols { display: grid; gap: 0 .9rem; margin-top: .9rem; }
 .home-cols .card { min-width: 0; }
 .home-col { display: contents; }
 .home-research { order: 1; }
+.home-changes { order: 2; }
 @media (min-width: 900px) {
   .home-cols { grid-template-columns: 1.3fr 1fr; align-items: start; }
   .home-col { display: block; min-width: 0; }

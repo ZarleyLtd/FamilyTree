@@ -11,7 +11,7 @@ const TYPES: Record<string, string> = {
   persons: "person", events: "event", notes: "note", families: "family", media: "media",
 };
 
-/** The link for each row, in order. Null when there is nothing left to open. */
+/** The link for each row, in order. Null for deletions and when there is nothing left to open. */
 export async function changeLinks(pg: Client, treeId: string, rows: Row[]): Promise<(ChangeLink | null)[]> {
   const wanted: Record<string, Set<string>> = { person: new Set(), event: new Set(), note: new Set(), family: new Set(), media: new Set() };
   const want = (type: unknown, id: unknown) => {
@@ -26,7 +26,9 @@ export async function changeLinks(pg: Client, treeId: string, rows: Row[]): Prom
   };
   const ids = (type: string) => [...wanted[type]];
 
-  for (const r of rows) want(TYPES[String(r.target_type)], r.target_id);
+  // "Removed … as a parent of …" is logged as an update.
+  const opens = (r: Row) => r.action !== "delete" && !/^(Deleted|Removed) /.test(String(r.summary)) && !!r.target_id;
+  for (const r of rows) if (opens(r)) want(TYPES[String(r.target_type)], r.target_id);
 
   if (wanted.note.size) {
     const q = await pg.queryObject<Row>`
@@ -79,6 +81,6 @@ export async function changeLinks(pg: Client, treeId: string, rows: Row[]): Prom
   };
   return rows.map((r) => {
     const type = TYPES[String(r.target_type)];
-    return type && r.target_id ? resolve({ type, id: String(r.target_id) }) : null;
+    return type && opens(r) ? resolve({ type, id: String(r.target_id) }) : null;
   });
 }

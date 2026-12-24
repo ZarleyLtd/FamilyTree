@@ -322,7 +322,7 @@ window.FamilyTreeHelpCatalog = {
     },
     'home.changes': {
       title: 'Recent changes',
-      body: 'A short feed of edits (who added or changed something, and when). Tap a row to open what changed: a photo opens the photo, anything else opens the person it was about. A row about something since deleted may have nothing to open. It is an activity list, not a biography.'
+      body: 'A short feed of edits (who added or changed something, and when). Tap a row to open what changed: a photo opens the photo, anything else opens the person it was about. Rows about something deleted or removed do not open anything. It is an activity list, not a biography.'
     },
     'home.surnames': {
       title: 'Surnames',

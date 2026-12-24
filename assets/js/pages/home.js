@@ -160,7 +160,7 @@ window.FamilyTreeHome = (function () {
       changes && changes.length
         ? changes
             .map(function (c) {
-              // Nothing left to open (a deleted person or photo): a plain row.
+              // A deletion, or nothing left to open: a plain row.
               var tag = c.link ? 'a' : 'div';
               return (
                 '<' + tag + ' class="change" data-help="home.changes"' +
@@ -209,11 +209,11 @@ window.FamilyTreeHome = (function () {
       stat(stats.media, 'photos & documents') +
       '</div>' +
       '<div class="home-cols"><div class="home-col">' +
-      '<section class="card" data-help="home.changes"><div class="card__head"><h2>Recent changes</h2></div><div id="changes">' +
-      changeHtml +
-      '</div></section>' +
       '<section class="card home-research" data-help="home.research"><div class="card__head"><h2>Research</h2><a class="btn btn--sm" href="research.html">Open</a></div>' +
       '<p class="muted small" style="margin:0">Things still to find out, gaps and dates to check, and people who may be in the tree twice.</p></section>' +
+      '<section class="card home-changes" data-help="home.changes"><div class="card__head"><h2>Recent changes</h2></div><div id="changes">' +
+      changeHtml +
+      '</div></section>' +
       '</div><div class="home-col">' +
       '<section class="card" data-help="home.surnames"><div class="card__head"><h2>Surnames</h2><a class="btn btn--sm btn--ghost" href="people.html">People</a></div>' +
       '<div class="chip-row" id="surnames" style="flex-wrap:wrap">' +
