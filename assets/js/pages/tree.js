@@ -23,11 +23,10 @@ window.FamilyTreeTree = (function () {
       return;
     }
 
-    var focusId = qs('id') || '';
-    var view = qs('view') || 'pedigree';
-    if (['pedigree', 'descendants', 'hourglass', 'fan'].indexOf(view) < 0) view = 'pedigree';
-    var gens = parseInt(qs('gens'), 10) || (view === 'fan' ? 5 : 4);
-    var span = parseInt(qs('span'), 10) === 360 ? 360 : 180;
+    var focusId, view, gens, span;
+    readUrl();
+    var shownKey = null; // the person and chart type now in the address
+    var loadSeq = 0;
     var selected = null;
     var collapsed = {};
     var pz = null;
@@ -66,6 +65,23 @@ window.FamilyTreeTree = (function () {
         location.replace('index.html');
       });
 
+    function readUrl() {
+      focusId = qs('id') || '';
+      view = qs('view') || 'pedigree';
+      if (['pedigree', 'descendants', 'hourglass', 'fan'].indexOf(view) < 0) view = 'pedigree';
+      gens = parseInt(qs('gens'), 10) || (view === 'fan' ? 5 : 4);
+      span = parseInt(qs('span'), 10) === 360 ? 360 : 180;
+    }
+
+    function viewKey() {
+      return focusId + '|' + view;
+    }
+
+    // How many earlier views of the tree page Back can return to.
+    function depth() {
+      return (history.state && history.state.treeDepth) || 0;
+    }
+
     function genMin() {
       return view === 'fan' ? 3 : 2;
     }
@@ -84,6 +100,7 @@ window.FamilyTreeTree = (function () {
       main.innerHTML =
         '<div class="tree-page">' +
         '<div class="tree-toolbar">' +
+        '<button class="btn btn--sm btn--icon hidden" type="button" id="treeBack" aria-label="Previous view" title="Previous view" data-help="tree.back">\u2190</button>' +
         '<div class="seg" id="viewSeg" data-help="tree.view">' +
         '<button type="button" data-value="pedigree">Ancestors</button>' +
         '<button type="button" data-value="descendants">Descendants</button>' +
@@ -128,6 +145,7 @@ window.FamilyTreeTree = (function () {
           load();
         });
       };
+      U.$('#treeBack').onclick = function () { history.back(); };
       U.$('#genMinus').onclick = function () {
         if (gens > genMin()) {
           gens -= 1;
@@ -174,8 +192,23 @@ window.FamilyTreeTree = (function () {
       if (view === 'fan') u.searchParams.set('span', String(span));
       else u.searchParams.delete('span');
       if (A.getShareCode()) u.searchParams.set('t', A.getShareCode());
-      history.replaceState(null, '', u);
+      // A new person or chart type is a step Back can undo. Generations and span only update the address.
+      var key = viewKey();
+      if (shownKey !== null && key !== shownKey) history.pushState({ treeDepth: depth() + 1 }, '', u);
+      else history.replaceState({ treeDepth: depth() }, '', u);
+      shownKey = key;
+      U.$('#treeBack').classList.toggle('hidden', !depth());
     }
+
+    window.addEventListener('popstate', function () {
+      if (shownKey === null) return; // nothing drawn yet
+      readUrl();
+      shownKey = viewKey();
+      selected = null;
+      collapsed = {};
+      U.$('#info').classList.add('hidden');
+      load();
+    });
 
     function layoutNow() {
       graph = window.FamilyGraph.fromBundle(bundle);
@@ -279,11 +312,13 @@ window.FamilyTreeTree = (function () {
     function load() {
       clampGens();
       syncChrome();
+      var seq = ++loadSeq;
       var req;
       if (view === 'descendants') req = API.getDescendants(focusId, gens);
       else if (view === 'hourglass') req = API.getHourglass(focusId, gens, gens);
       else req = API.getPedigree(focusId, gens);
       return req.then(function (data) {
+        if (seq !== loadSeq) return; // moved on to another view meanwhile
         bundle = data;
         var focus = (data.persons || []).filter(function (p) { return p.id === focusId; })[0];
         document.title =
@@ -299,6 +334,7 @@ window.FamilyTreeTree = (function () {
         pz.fit(lastBBox);
         syncUrl();
       }).catch(function (err) {
+        if (seq !== loadSeq) return;
         U.brief(err.message || 'Could not load the chart');
       });
     }
