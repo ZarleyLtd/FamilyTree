@@ -49,8 +49,23 @@ window.FamilyTreeUI = (function () {
     }
   }
 
+  // The tree's front page with the share code, wherever you are. Phones offer their share menu.
+  function shareAppLink(anchor) {
+    var url = A.shareUrl('index.html');
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+      navigator.share({ title: 'Family Tree', url: url }).catch(function (e) {
+        if (!e || e.name !== 'AbortError') copyLink(url, anchor);
+      });
+      return;
+    }
+    copyLink(url, anchor);
+  }
+
   function copyPageLink(anchor) {
-    var url = A.shareUrl();
+    copyLink(A.shareUrl(), anchor);
+  }
+
+  function copyLink(url, anchor) {
     function done() {
       brief('Link copied', anchor);
     }
@@ -87,6 +102,22 @@ window.FamilyTreeUI = (function () {
     var page = document.body.dataset.page;
     var me = A.getMe();
     var signedIn = A.isSignedIn();
+    var links = NAV.map(function (n) {
+      var active = n.id === (SECTION[page] || page);
+      return (
+        '<a href="' +
+        n.href +
+        '"' +
+        (active ? ' class="is-active" aria-current="page"' : '') +
+        ' data-help="' +
+        n.help +
+        '"><span class="ico" aria-hidden="true">' +
+        n.ico +
+        '</span><span>' +
+        n.label +
+        '</span></a>'
+      );
+    }).join('');
     var header = $('.app-header');
     if (header) {
       var chip = signedIn
@@ -108,11 +139,9 @@ window.FamilyTreeUI = (function () {
         esc(opts.title || 'Family tree') +
         (opts.subtitle ? '<small>' + esc(opts.subtitle) + '</small>' : '') +
         '</div>' +
+        (opts.landing ? '' : '<nav class="topnav" aria-label="Main">' + links + '</nav>') +
         (opts.search !== false && !opts.landing
           ? '<a class="app-header__btn" href="people.html" aria-label="Search" data-help="chrome.search">\uD83D\uDD0D</a>'
-          : '') +
-        (!opts.landing && A.getShareCode()
-          ? '<button type="button" class="app-header__btn" id="shareLink" aria-label="Copy link" data-help="chrome.share">\uD83D\uDD17</button>'
           : '') +
         HELP_BTN +
         (opts.landing ? '' : chip);
@@ -120,28 +149,48 @@ window.FamilyTreeUI = (function () {
       if (chipEl) chipEl.addEventListener('click', openAccountMenu);
       var backEl = $('#backBtn');
       if (backEl) backEl.addEventListener('click', goBack);
-      var shareEl = $('#shareLink');
-      if (shareEl) shareEl.addEventListener('click', function () { copyPageLink(shareEl); });
     }
-    var links = NAV.map(function (n) {
-      return (
-        '<a href="' +
-        n.href +
-        '" class="' +
-        (n.id === (SECTION[page] || page) ? 'is-active' : '') +
-        '" data-help="' +
-        n.help +
-        '"><span class="ico">' +
-        n.ico +
-        '</span><span>' +
-        n.label +
-        '</span></a>'
-      );
-    }).join('');
     var tab = $('.tabbar');
     if (tab) tab.innerHTML = links;
-    var side = $('.sidenav');
-    if (side) side.innerHTML = links;
+    watchTabbar();
+  }
+
+  // Phones: the menu slides away while reading down and returns on a small scroll up, near the top
+  // and at the end of the page, where it sits above the JP logo.
+  var watching = false;
+  function watchTabbar() {
+    var tab = $('.tabbar');
+    var credit = $('.app-credit');
+    if (watching || !tab || !credit) return;
+    watching = true;
+    var from = window.scrollY; // where the current direction started
+    var last = from;
+    var down = false;
+    var queued = false;
+    function update() {
+      queued = false;
+      var y = Math.max(0, window.scrollY);
+      if (y !== last && y > last !== down) {
+        down = y > last;
+        from = last;
+      }
+      last = y;
+      var left = document.documentElement.scrollHeight - window.innerHeight - y;
+      var shown = getComputedStyle(tab).display !== 'none';
+      var lift = shown ? Math.max(0, credit.offsetHeight - left) : 0;
+      document.body.style.setProperty('--tabbar-lift', lift + 'px');
+      if (!shown || y < 60 || left <= credit.offsetHeight + tab.offsetHeight) document.body.classList.remove('tabbar-away');
+      else if (Math.abs(y - from) > 12) document.body.classList.toggle('tabbar-away', down);
+    }
+    function queue() {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(update);
+    }
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    if (window.ResizeObserver) new ResizeObserver(queue).observe(document.body);
+    queue();
   }
 
   function openAccountMenu() {
@@ -158,12 +207,14 @@ window.FamilyTreeUI = (function () {
         esc(me.role) +
         '<br>Same nickname and password work on any device.</p>' +
         '<div class="btn-row" style="flex-direction:column;align-items:stretch">' +
+        '<button class="btn" type="button" id="accShare" data-help="chrome.share">Share app link</button>' +
         '<button class="btn" type="button" id="accSwitch" data-help="sheet.connect">Connect as someone else</button>' +
         '<button class="btn" type="button" id="accPass" data-help="sheet.changePassword">Change password</button>' +
         '<button class="btn" type="button" id="accReset" data-help="sheet.reset">Forgot password\u2026</button>' +
         '<button class="btn btn--danger" type="button" id="accOut" data-help="chrome.account">Sign out</button></div>',
       null,
       function (root) {
+        $('#accShare', root).onclick = function () { shareAppLink(this); };
         $('#accSwitch', root).onclick = function () {
           closeSheet();
           openConnectSheet();
@@ -279,7 +330,10 @@ window.FamilyTreeUI = (function () {
         '<div class="field"><label for="cnHandle">Nickname</label><input type="text" id="cnHandle" autocomplete="username" placeholder="e.g. siobhan" value="' + esc(prefillHandle || '') + '" /></div>' +
         '<div class="field"><label for="cnPass">Password</label><input type="password" id="cnPass" autocomplete="current-password" /></div>' +
         '<p class="small"><a href="#" id="cnForgot" data-help="sheet.reset">Forgot password?</a> \u00b7 <a href="#" id="cnReg" data-help="sheet.register">Register with an invite</a></p>' +
-        '<p class="muted small" id="cnErr"></p></div>',
+        '<p class="muted small" id="cnErr"></p></div>' +
+        (A.getShareCode()
+          ? '<button class="btn btn--block" type="button" id="cnShare" data-help="chrome.share">Share app link</button>'
+          : ''),
       '<button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="cnGo">Connect</button>',
       function (root) {
         function go() {
@@ -299,6 +353,7 @@ window.FamilyTreeUI = (function () {
               $('#cnGo', root).disabled = false;
             });
         }
+        if ($('#cnShare', root)) $('#cnShare', root).onclick = function () { shareAppLink(this); };
         $('#cnGo', root).onclick = go;
         $('#cnPass', root).addEventListener('keydown', function (e) {
           if (e.key === 'Enter') go();

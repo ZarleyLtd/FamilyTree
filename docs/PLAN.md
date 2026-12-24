@@ -151,7 +151,7 @@ Each phase ends with: deployed Edge Function, migration applied, site live on Pa
 
 - CSS custom properties for colours/spacing; one `style.css` plus `brief-message.css` and `contextual-help.css`.
 - Contextual help: header **?** then tap a control. Copy explains the feature, never the record.
-- Layout breakpoints: `< 700px` phone (bottom tab bar, stacked cards, full-screen sheets for editing), `≥ 700px` tablet/desktop (left nav, two-column profile, modal dialogs).
+- Layout breakpoints: `< 700px` phone (bottom tab bar, stacked cards, full-screen sheets for editing), `≥ 700px` tablet/desktop (menu in the header, two-column profile, modal dialogs).
 - Touch targets ≥ 44px; charts support pinch-zoom and drag; desktop gets wheel zoom, hover tooltips, keyboard navigation in lightbox.
 - Every list has search-as-you-type; every person reference is a link to the profile.
 - Editing is inline on the profile (sheet/modal), never a separate "admin-only" form, so contributors on phones can add people quickly.

@@ -52,8 +52,8 @@ Living-person detail is only returned when `treeCode` is valid (which is every n
 | `updateEvent` / `deleteEvent` | POST | |
 | `createNote` | POST | `{ targetType, targetId, kind?, body }` |
 | `getPedigree` | GET | `{ focusId, generations }` → `{ persons: PersonSummary[], families: FamilyLink[] }` |
-| `recentChanges` | GET | `{ limit? }` → `{ changes: ChangeLogRow[] }` |
-| `stats` | GET | → `{ persons, living, families, media, surnames, withPhoto, missingBirth, longestLived, oldestLiving, commonNames }` |
+| `recentChanges` | GET | `{ limit? }` → `{ changes: ChangeLogRow[] }`. Each row has `link: { page: 'person' \| 'gallery', id } \| null`, what it should open (`links.ts`); null for deletions and when nothing is left to open. `gallery.html?media=<id>` opens one photo |
+| `stats` | GET | → `{ persons, living, families, media, surnames, withPhoto, missingBirth, longestLived, oldestLiving, commonNames }`. `longestLived` includes living people at today's age (`living: true`, `deathYear: null`) |
 
 ## Actions – Phase 2
 

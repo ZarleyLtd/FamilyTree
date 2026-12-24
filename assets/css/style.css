@@ -50,6 +50,7 @@ body {
   line-height: 1.45;
   -webkit-text-size-adjust: 100%;
   min-height: 100vh;
+  display: flex; flex-direction: column;
 }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -66,7 +67,7 @@ p { margin: 0 0 .6rem; }
 /* ---------- shell ---------- */
 .app-header {
   position: sticky; top: 0; z-index: 30;
-  height: var(--header-h);
+  height: var(--header-h); flex: none;
   display: flex; align-items: center; gap: .6rem;
   padding: 0 .9rem;
   background: rgba(244, 239, 230, .92);
@@ -91,21 +92,27 @@ p { margin: 0 0 .6rem; }
 
 .app-main {
   padding: 1rem .9rem 1rem;
-  max-width: 1100px; margin: 0 auto; width: 100%; min-width: 0;
+  max-width: 1100px; margin: 0 auto; width: 100%; min-width: 0; flex: 1 0 auto;
 }
-/* "Created by" JP logo credit (cursor-sites-shared/jp-logo) after the page content. On phones it
-   carries the clearance for the fixed tab bar that .app-main used to have. */
+/* "Created by" JP logo credit (cursor-sites-shared/jp-logo), the last thing on the page: on phones
+   it comes after the menu. */
 .app-credit {
-  padding: .5rem .9rem calc(var(--tabbar-h) + var(--safe-b) + 1rem);
+  flex: none; padding: .7rem .9rem calc(var(--safe-b) + .7rem);
   text-align: center; font-size: .75rem; color: var(--muted);
   --jp-logo-color: var(--accent); --jp-logo-focus: var(--accent);
 }
-.app-main--flush + .app-credit { display: none; } /* the tree page is a full-screen chart */
-html, body { overflow-x: hidden; }
+.app-main--flush ~ .app-credit { display: none; } /* the tree page is a full-screen chart */
+/* No sideways page scroll. Not "hidden" on both: that makes body a scroll box of its own, so sticky
+   elements stop sticking and report pictures are cut off one screen down the page. */
+html { overflow-x: hidden; }
+body { overflow-x: clip; }
 .app-main--flush { padding: 0; max-width: none; }
 
+/* Sticks to the bottom of the screen, and at the end of the page rests in its place above the credit.
+   watchTabbar() in shell.js slides it away while reading down (body.tabbar-away). */
 .tabbar {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  position: sticky; bottom: 0; z-index: 30; flex: none;
+  transition: transform .2s ease-out;
   height: calc(var(--tabbar-h) + var(--safe-b));
   padding-bottom: var(--safe-b);
   display: grid; grid-template-columns: repeat(5, 1fr);
@@ -117,31 +124,29 @@ html, body { overflow-x: hidden; }
 }
 .tabbar a .ico { font-size: 1.25rem; line-height: 1; }
 .tabbar a.is-active { color: var(--accent); }
-.sidenav { display: none; }
+body.tabbar-away .tabbar:not(:focus-within) { transform: translateY(100%); }
+@media (prefers-reduced-motion: reduce) { .tabbar { transition: none; } }
+.topnav { display: none; } /* the same menu, in the header on wide screens */
 
 @media (min-width: 760px) {
-  body { display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: var(--header-h) 1fr; min-height: 100vh; }
-  .app-main { min-width: 0; }
-  .app-header { grid-column: 1 / -1; }
-  .sidenav {
-    display: flex; flex-direction: column; gap: .2rem;
-    padding: 1rem .7rem; border-right: 1px solid var(--line);
-    position: sticky; top: var(--header-h); height: calc(100vh - var(--header-h));
+  .topnav { display: flex; flex: none; gap: .15rem; }
+  .topnav a {
+    display: flex; align-items: center; gap: .4rem;
+    padding: .45rem .7rem; border-radius: 999px;
+    color: var(--ink); font-size: .92rem; font-weight: 600; text-decoration: none;
   }
-  .sidenav a {
-    display: flex; align-items: center; gap: .7rem;
-    padding: .6rem .8rem; border-radius: var(--radius-sm);
-    color: var(--ink); font-weight: 600; text-decoration: none;
-  }
-  .sidenav a .ico { width: 1.4rem; text-align: center; }
-  .sidenav a:hover { background: rgba(0,0,0,.04); }
-  .sidenav a.is-active { background: var(--accent-soft); color: var(--accent); }
-  .sidenav__foot { margin-top: auto; font-size: .75rem; color: var(--muted); padding: .6rem .8rem; }
+  .topnav a .ico { display: none; }
+  .topnav a:hover { background: rgba(0,0,0,.05); }
+  .topnav a.is-active { background: var(--accent-soft); color: var(--accent); }
   .tabbar { display: none; }
   .app-main { padding: 1.4rem 1.6rem 2rem; }
   .app-main--flush { padding: 0; }
-  .app-credit { grid-column: 2; padding: 0 1.6rem 1.4rem; }
-  .sidenav { grid-row: 2 / span 2; } /* so the credit row sits beside the menu, not below it */
+  .app-credit { padding: 0 1.6rem 1.4rem; }
+}
+@media (min-width: 1000px) {
+  .topnav { gap: .3rem; }
+  .topnav a { padding: .45rem .9rem; }
+  .topnav a .ico { display: inline; }
 }
 
 /* ---------- primitives ---------- */
@@ -286,7 +291,9 @@ html, body { overflow-x: hidden; }
 
 /* ---------- FAB ---------- */
 .fab {
-  position: fixed; right: 1rem; bottom: calc(var(--tabbar-h) + var(--safe-b) + 1rem); z-index: 25;
+  position: fixed; right: 1rem; z-index: 25;
+  /* --tabbar-lift: how far the end of the page has pushed the menu up (watchTabbar) */
+  bottom: calc(var(--tabbar-h) + var(--safe-b) + 1rem + var(--tabbar-lift, 0px));
   width: 56px; height: 56px; border-radius: 50%; border: none; background: var(--accent); color: #fff;
   font-size: 1.8rem; line-height: 1; box-shadow: 0 6px 18px rgba(79, 122, 69, .4); cursor: pointer;
 }
@@ -301,7 +308,7 @@ html, body { overflow-x: hidden; }
   --feedback-fab-border: var(--panel);
   --feedback-fab-z: 85;
   left: max(1rem, env(safe-area-inset-left, 0px));
-  bottom: calc(var(--tabbar-h) + var(--safe-b) + 1rem + 9px);
+  bottom: calc(var(--tabbar-h) + var(--safe-b) + 1rem + 9px + var(--tabbar-lift, 0px));
 }
 @media (min-width: 760px) { .feedback-fab { bottom: calc(1.5rem + 9px); } }
 @media (max-width: 759px) {
@@ -388,6 +395,26 @@ html, body { overflow-x: hidden; }
 }
 .quick:hover { text-decoration: none; background: var(--accent-soft); }
 .quick .ico { font-size: 1.4rem; }
+@media (min-width: 760px) {
+  /* The menu is in the header, so only what it doesn't have stays, beside the name. */
+  .home-me { display: flex; align-items: center; gap: 1rem; }
+  .home-me .hero-me { flex: 1; min-width: 0; }
+  .home-me .quick-grid { display: flex; margin: 0; }
+  .home-me .quick { flex-direction: row; gap: .5rem; padding: .55rem 1rem; font-size: .85rem; border-radius: 999px; }
+  .home-me .quick .ico { font-size: 1rem; }
+  .home-me .quick--menu { display: none; }
+}
+/* Two columns that fill up separately, so a short card leaves no gap beside a long one.
+   On narrow screens the columns dissolve, and Research then Recent changes go last. */
+.home-cols { display: grid; gap: 0 .9rem; margin-top: .9rem; }
+.home-cols .card { min-width: 0; }
+.home-col { display: contents; }
+.home-research { order: 1; }
+.home-changes { order: 2; }
+@media (min-width: 900px) {
+  .home-cols { grid-template-columns: 1.3fr 1fr; align-items: start; }
+  .home-col { display: block; min-width: 0; }
+}
 .search-results { position: absolute; left: 0; right: 0; top: calc(100% + .4rem); background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow); padding: .3rem .6rem; z-index: 20; max-height: 60vh; overflow: auto; }
 .search-results .person-row { padding-left: .2rem; padding-right: .2rem; }
 .search-wrap { position: relative; margin-bottom: 1rem; }
@@ -680,11 +707,7 @@ body.lightbox-open { overflow: hidden; }
 .banner button { background: none; border: none; color: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
 
 /* ---------- landing (no share code) ---------- */
-body.page-landing {
-  display: block;
-  grid-template-columns: none;
-}
-body.page-landing .sidenav,
+body.page-landing { display: block; }
 body.page-landing .tabbar,
 body.page-landing .fab { display: none !important; }
 body.page-landing .app-header { justify-content: flex-start; }

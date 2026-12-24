@@ -137,10 +137,10 @@ window.FamilyTreeHome = (function () {
         U.esc(me.role) +
         ' \u00b7 Connect on any device with this nickname</div></div></div>' +
         '<div class="quick-grid">' +
-        '<a class="quick" href="tree.html" data-help="home.quickTree"><span class="ico">\uD83C\uDF33</span>Tree</a>' +
-        '<a class="quick" href="people.html" data-help="home.quickPeople"><span class="ico">\uD83D\uDC65</span>People</a>' +
+        '<a class="quick quick--menu" href="tree.html" data-help="home.quickTree"><span class="ico">\uD83C\uDF33</span>Tree</a>' +
+        '<a class="quick quick--menu" href="people.html" data-help="home.quickPeople"><span class="ico">\uD83D\uDC65</span>People</a>' +
         '<a class="quick" href="#" id="qAdd" data-help="home.quickAdd"><span class="ico">\u2795</span>Add person</a>' +
-        '<a class="quick" href="admin.html" data-help="home.quickAdmin"><span class="ico">\u2699\uFE0F</span>Admin</a>' +
+        '<a class="quick quick--menu" href="admin.html" data-help="home.quickAdmin"><span class="ico">\u2699\uFE0F</span>Admin</a>' +
         '</div>';
     } else {
       hero =
@@ -150,8 +150,8 @@ window.FamilyTreeHome = (function () {
         '</div>' +
         '<div class="muted small">Viewing as a guest. Connect to add people and photos.</div></div></div>' +
         '<div class="quick-grid">' +
-        '<a class="quick" href="tree.html" data-help="home.quickTree"><span class="ico">\uD83C\uDF33</span>Tree</a>' +
-        '<a class="quick" href="people.html" data-help="home.quickPeople"><span class="ico">\uD83D\uDC65</span>People</a>' +
+        '<a class="quick quick--menu" href="tree.html" data-help="home.quickTree"><span class="ico">\uD83C\uDF33</span>Tree</a>' +
+        '<a class="quick quick--menu" href="people.html" data-help="home.quickPeople"><span class="ico">\uD83D\uDC65</span>People</a>' +
         '<a class="quick" href="#" id="qAdd" data-help="home.quickAdd"><span class="ico">\u2795</span>Add person</a>' +
         '<a class="quick" href="#" id="qConnect" data-help="home.quickConnect"><span class="ico">\uD83D\uDD11</span>Connect</a>' +
         '</div>';
@@ -160,14 +160,12 @@ window.FamilyTreeHome = (function () {
       changes && changes.length
         ? changes
             .map(function (c) {
-                var href =
-                c.targetType === 'persons' && c.targetId
-                  ? 'person.html?id=' + c.targetId
-                  : 'people.html';
+              // A deletion, or nothing left to open: a plain row.
+              var tag = c.link ? 'a' : 'div';
               return (
-                '<a class="change" data-help="home.changes" href="' +
-                href +
-                '" style="color:inherit;text-decoration:none"><span class="change__who">' +
+                '<' + tag + ' class="change" data-help="home.changes"' +
+                (c.link ? ' href="' + U.esc(linkHref(c.link)) + '"' : '') +
+                ' style="color:inherit;text-decoration:none"><span class="change__who">' +
                 U.esc((c.actorName || '?')[0]) +
                 '</span><span class="change__body">' +
                 U.esc(c.summary || c.action) +
@@ -175,7 +173,7 @@ window.FamilyTreeHome = (function () {
                 U.esc(c.actorName || '') +
                 ' \u00b7 ' +
                 U.esc(F.relativeTime(c.createdAt)) +
-                '</div></span></a>'
+                '</div></span></' + tag + '>'
               );
             })
             .join('')
@@ -201,7 +199,7 @@ window.FamilyTreeHome = (function () {
       '<div class="search-wrap" data-help="home.search">' +
       '<div class="search"><span class="ico">\uD83D\uDD0D</span><input type="search" id="homeSearch" placeholder="Search people, e.g. a surname or year" autocomplete="off" /></div>' +
       '<div class="search-results hidden" id="homeResults"></div></div>' +
-      '<section class="card" id="meCard">' +
+      '<section class="card home-me" id="meCard">' +
       hero +
       '</section>' +
       '<div class="stat-grid" data-help="home.stats">' +
@@ -210,21 +208,20 @@ window.FamilyTreeHome = (function () {
       stat(stats.families, 'families') +
       stat(stats.media, 'photos & documents') +
       '</div>' +
-      '<div class="two-col" style="margin-top:.9rem">' +
-      '<section class="card" data-help="home.changes"><div class="card__head"><h2>Recent changes</h2></div><div id="changes">' +
+      '<div class="home-cols"><div class="home-col">' +
+      '<section class="card home-research" data-help="home.research"><div class="card__head"><h2>Research</h2><a class="btn btn--sm" href="research.html">Open</a></div>' +
+      '<p class="muted small" style="margin:0">Things still to find out, gaps and dates to check, and people who may be in the tree twice.</p></section>' +
+      '<section class="card home-changes" data-help="home.changes"><div class="card__head"><h2>Recent changes</h2></div><div id="changes">' +
       changeHtml +
       '</div></section>' +
+      '</div><div class="home-col">' +
       '<section class="card" data-help="home.surnames"><div class="card__head"><h2>Surnames</h2><a class="btn btn--sm btn--ghost" href="people.html">People</a></div>' +
       '<div class="chip-row" id="surnames" style="flex-wrap:wrap">' +
       surnameHtml +
       '</div></section>' +
-      '</div>' +
-      '<div class="two-col" style="margin-top:.9rem">' +
       statisticsCard(stats) +
       onThisDayCard(today) +
-      '</div>' +
-      '<section class="card" data-help="home.research"><div class="card__head"><h2>Research</h2><a class="btn btn--sm" href="research.html">Open</a></div>' +
-      '<p class="muted small" style="margin:0">Things still to find out, gaps and dates to check, and people who may be in the tree twice.</p></section>' +
+      '</div></div>' +
       '<button class="fab" id="fabAdd" aria-label="Add person" title="Add person" data-help="home.fab">+</button>';
 
     function addPerson(prefill) {
@@ -291,6 +288,11 @@ window.FamilyTreeHome = (function () {
     });
   }
 
+  function linkHref(link) {
+    var id = encodeURIComponent(link.id);
+    return link.page === 'gallery' ? 'gallery.html?media=' + id : 'person.html?id=' + id;
+  }
+
   function stat(n, label) {
     return '<div class="stat"><div class="stat__n">' + (n || 0) + '</div><div class="stat__l">' + label + '</div></div>';
   }
@@ -302,12 +304,13 @@ window.FamilyTreeHome = (function () {
 
   function statisticsCard(stats) {
     var rows = [];
-    if (stats.longestLived) {
-      var life = stats.longestLived;
+    var life = stats.longestLived;
+    var samePerson = !!(life && stats.oldestLiving && life.id === stats.oldestLiving.id);
+    if (life) {
       rows.push('<div class="otd otd--stack">' + personLink(life, (life.givenNames || '') + ' ' + (life.surname || '')) +
-        '<span class="muted">Longest lived, ' + life.years + ' years</span></div>');
+        '<span class="muted">Longest lived' + (samePerson ? ' and oldest living' : '') + ', ' + life.years + ' years</span></div>');
     }
-    if (stats.oldestLiving) {
+    if (stats.oldestLiving && !samePerson) {
       var old = stats.oldestLiving;
       rows.push('<div class="otd otd--stack">' + personLink(old, (old.givenNames || '') + ' ' + (old.surname || '')) +
         '<span class="muted">Oldest living, born ' + old.birthYear + '</span></div>');
@@ -334,7 +337,7 @@ window.FamilyTreeHome = (function () {
           : (item.label || ((item.type === 'birth' ? 'Born' : item.type === 'death' ? 'Died' : item.type === 'marriage' ? 'Married' : (item.title || item.type || 'Event')) +
             (((item.givenNames || '') + ' ' + (item.surname || '')).trim() ? ': ' + ((item.givenNames || '') + ' ' + (item.surname || '')).trim() : '')));
         var ago = item.yearsAgo === 0 ? 'today' : item.yearsAgo ? item.yearsAgo + ' years ago' : '';
-        var href = item.personId ? 'person.html?id=' + encodeURIComponent(item.personId) : (item.kind === 'media' ? 'gallery.html' : 'people.html');
+        var href = item.personId ? 'person.html?id=' + encodeURIComponent(item.personId) : (item.kind === 'media' && item.id ? linkHref({ page: 'gallery', id: item.id }) : 'people.html');
         return '<a class="otd" href="' + href + '"><span class="otd__year">' + U.esc(item.year || '') +
           '</span><span><div class="tl__title">' + U.esc(what) + '</div><div class="tl__meta">' + U.esc(ago) +
           (item.placeText ? ' \u00b7 ' + U.esc(item.placeText) : '') + '</div></span></a>';
