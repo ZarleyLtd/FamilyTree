@@ -19,7 +19,7 @@ Serves on **http://localhost:3000**. Open `http://localhost:3000/index.html?t=<s
 ## Commands
 
 ```powershell
-node --test tests/                         # all unit tests
+node --test "tests/*.test.mjs"             # all unit tests
 node --test tests/gen-date.test.mjs        # single test file
 supabase migration new <snake_name>        # new migration file (then apply via MCP, see below)
 supabase functions deploy familytree-api --no-verify-jwt
