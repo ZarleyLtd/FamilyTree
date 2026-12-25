@@ -359,8 +359,9 @@ body.tabbar-away .tabbar:not(:focus-within) { transform: translateY(100%); }
 }
 @media (min-width: 760px) { .feedback-fab { bottom: calc(1.5rem + 9px); } }
 @media (max-width: 759px) {
-  /* Tree page: lift it above the selected-person card. */
-  body:has(.chart-info) .feedback-fab { bottom: calc(var(--tabbar-h) + var(--safe-b) + 8rem); }
+  /* Tree page: the selected-person card sits beside it, so it stays where it is on every page. */
+  body:has(.feedback-fab:not([hidden])) .chart-info { left: calc(max(1rem, env(safe-area-inset-left, 0px)) + 38px + .6rem); }
+  body .chart-info__body { flex-basis: 9rem; } /* a long name keeps its room: the buttons go below */
 }
 /* Beside the open menu, not on top of it. */
 body.menu-open .feedback-fab { left: auto; right: .5rem; }
