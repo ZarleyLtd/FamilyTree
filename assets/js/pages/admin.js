@@ -34,7 +34,7 @@ window.FamilyTreeAdmin = (function () {
       var main = $('.app-main');
       if (!me) {
         main.innerHTML =
-          '<section class="card"><h2>Admin</h2><p>Connect as a contributor first. The first person to register with the bootstrap invite is an admin. Others can enter the admin code to be promoted.</p>' +
+          '<section class="card"><h2>Admin</h2><p>Connect as a contributor first. If you are not an admin, you can then enter the admin code to become one.</p>' +
           '<div class="btn-row"><button class="btn btn--primary" type="button" id="admConnect" data-help="admin.connect">Connect</button>' +
           '<button class="btn" type="button" id="admReg" data-help="admin.register">Register with an invite</button></div></section>';
         $('#admConnect').onclick = function () {

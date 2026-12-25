@@ -1,5 +1,5 @@
 var CACHE_PREFIX = 'familytree-shell-';
-var CACHE = CACHE_PREFIX + 'v15';
+var CACHE = CACHE_PREFIX + 'v16';
 var SHELL = [
   './',
   './index.html',

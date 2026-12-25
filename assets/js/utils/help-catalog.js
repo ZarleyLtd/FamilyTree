@@ -651,7 +651,7 @@ window.FamilyTreeHelpCatalog = {
     },
     'admin.register': {
       title: 'Register',
-      body: 'Create a contributor account with a one-time invite. The first person to use the bootstrap invite becomes an admin; later invites are issued from this page.'
+      body: 'Create a contributor account with a one-time invite. Admins create invites on this page.'
     },
     'admin.unlock': {
       title: 'Admin code',
