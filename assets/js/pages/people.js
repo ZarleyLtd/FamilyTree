@@ -77,7 +77,7 @@ window.FamilyTreePeople = (function () {
         sort = sort === 'name' ? 'year' : 'name';
         render();
       });
-      U.$('#fabAdd').addEventListener('click', addPerson);
+      U.$('#fabAdd').addEventListener('click', function () { U.addPerson(); });
     }
 
     function surnames() {
@@ -239,22 +239,6 @@ window.FamilyTreePeople = (function () {
               })
               .join('')
           : '';
-    }
-
-    function addPerson() {
-      U.openPersonForm({
-        title: 'Add a person',
-        intro: 'Not connected to anyone yet – you can add parents, partners and children from their profile.',
-        onSave: function (payload) {
-          WorkingIndicator.withWorking(API.createPerson(payload), 'Saving\u2026')
-            .then(function (data) {
-              location.href = 'person.html?id=' + data.person.id + '&new=1';
-            })
-            .catch(function (e) {
-              U.saveFailed(e);
-            });
-        }
-      });
     }
   }
 

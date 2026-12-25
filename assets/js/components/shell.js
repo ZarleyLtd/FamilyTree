@@ -16,11 +16,26 @@ window.FamilyTreeUI = (function () {
     { id: 'admin', href: 'admin.html', ico: '\u2699\uFE0F', label: 'Admin', help: 'chrome.navAdmin' }
   ];
 
-  // Pages without a menu entry of their own.
+  // Pages that are only in the phone menu.
+  var MORE = {
+    research: { id: 'research', href: 'research.html', ico: '\uD83D\uDD0E', label: 'Research', help: 'home.research' },
+    history: { id: 'history', href: 'history.html', ico: '\uD83D\uDD58', label: 'History', help: 'chrome.navHistory' },
+    feedback: { id: 'feedback', href: 'feedback.html', ico: '\uD83D\uDCAC', label: 'Reports', help: 'chrome.navReports' }
+  };
+
+  // The tab each of these pages belongs to.
   var SECTION = { feedback: 'admin', history: 'admin', research: 'home' };
 
   var HELP_BTN =
     '<button type="button" class="app-header__btn" data-help-toggle aria-pressed="false" aria-label="Help: tap, then tap a control" title="Help">?</button>';
+
+  // The tree from assets/icons/icon.svg, without its background.
+  var LOGO =
+    '<svg viewBox="84 96 344 332" aria-hidden="true"><rect x="228" y="300" width="56" height="112" rx="18" fill="#b8623a"/>' +
+    '<g fill="#4f7a45"><circle cx="256" cy="210" r="98"/><circle cx="176" cy="248" r="76"/><circle cx="336" cy="248" r="76"/></g>' +
+    '<circle cx="214" cy="164" r="48" fill="#68945e"/></svg>';
+
+  var treeName = '';
 
   function esc(s) {
     return F.esc(s);
@@ -102,6 +117,8 @@ window.FamilyTreeUI = (function () {
     var page = document.body.dataset.page;
     var me = A.getMe();
     var signedIn = A.isSignedIn();
+    // Most pages have the tree's name as the subtitle; the others pass it.
+    treeName = opts.treeName || opts.subtitle || '';
     var links = NAV.map(function (n) {
       var active = n.id === (SECTION[page] || page);
       return (
@@ -131,6 +148,11 @@ window.FamilyTreeUI = (function () {
         : '<button type="button" class="me-chip me-chip--guest" id="meChip" data-help="chrome.account">Connect</button>';
       header.innerHTML =
         (opts.landing
+          ? ''
+          : '<button type="button" class="menu-btn" id="menuBtn" aria-label="Menu" aria-haspopup="dialog" data-help="chrome.menu">' +
+            LOGO +
+            '<span class="menu-btn__mark" aria-hidden="true"><i></i><i></i><i></i></span></button>') +
+        (opts.landing
           ? '<span class="app-header__btn" aria-hidden="true" style="visibility:hidden;pointer-events:none"></span>'
           : opts.back
             ? '<a class="app-header__btn" id="backBtn" href="' + esc(opts.back) + '" aria-label="Back" data-help="chrome.back">\u2190</a>'
@@ -147,6 +169,8 @@ window.FamilyTreeUI = (function () {
         (opts.landing ? '' : chip);
       var chipEl = $('#meChip');
       if (chipEl) chipEl.addEventListener('click', openAccountMenu);
+      var menuEl = $('#menuBtn');
+      if (menuEl) menuEl.addEventListener('click', openMenu);
       var backEl = $('#backBtn');
       if (backEl) backEl.addEventListener('click', goBack);
     }
@@ -155,7 +179,124 @@ window.FamilyTreeUI = (function () {
     watchTabbar();
   }
 
-  // Phones: the menu slides away while reading down and returns on a small scroll up, near the top
+  // Phones: the full menu, from the tree logo. Built each time it opens, so it knows who is signed in.
+  var wide = window.matchMedia('(min-width: 760px)');
+
+  function menuItem(n) {
+    var here = n.id === document.body.dataset.page;
+    return (
+      '<a class="menu__item' + (here ? ' is-active' : '') + '" href="' + n.href + '"' + (here ? ' aria-current="page"' : '') +
+      ' data-help="' + n.help + '"><span class="ico" aria-hidden="true">' + n.ico + '</span>' + n.label + '</a>'
+    );
+  }
+
+  function menuAction(id, ico, label, help) {
+    return (
+      '<button type="button" class="menu__item" id="' + id + '" data-help="' + help + '"><span class="ico" aria-hidden="true">' +
+      ico + '</span>' + label + '</button>'
+    );
+  }
+
+  /** Everything behind the menu can't be tapped or tabbed to while it is open. */
+  function setMenuOpen(on) {
+    $$('.app-header, .app-main, .tabbar, .app-credit').forEach(function (el) { el.inert = on; });
+    // On <html>, not <body>: that would make body a scroll box, and the sticky header would jump.
+    document.documentElement.style.overflow = on ? 'hidden' : '';
+    document.body.classList.toggle('menu-open', on);
+  }
+
+  function openMenu() {
+    if ($('#menu') || wide.matches) return;
+    var me = A.getMe();
+    var signedIn = A.isSignedIn();
+    var admin = signedIn && me.role === 'admin';
+    var root = document.createElement('div');
+    root.className = 'menu-backdrop';
+    root.id = 'menu';
+    root.innerHTML =
+      '<div class="menu" role="dialog" aria-modal="true" aria-label="Menu"><div class="menu__head">' +
+      '<button type="button" class="menu-btn" data-close aria-label="Close menu" data-help="chrome.menu">' + LOGO + '</button>' +
+      '<div class="app-header__title">' + esc(treeName || 'Family tree') + '</div>' +
+      HELP_BTN +
+      '<button type="button" class="app-header__btn" data-close aria-label="Close menu">\u2715</button></div>' +
+      '<div class="menu__list"><nav aria-label="Pages">' +
+      NAV.filter(function (n) { return n.id !== 'admin'; }).concat(MORE.research).map(menuItem).join('') +
+      '</nav><h3>Do</h3>' +
+      (signedIn ? menuAction('menuAdd', '\u2795', 'Add person', 'home.quickAdd') : '') +
+      menuAction('menuShare', '\uD83D\uDD17', 'Share app link', 'chrome.share') +
+      '<h3>Manage</h3><nav aria-label="Manage">' +
+      NAV.filter(function (n) { return n.id === 'admin'; }).concat(admin ? [MORE.history, MORE.feedback] : []).map(menuItem).join('') +
+      '</nav></div><div class="menu__foot">' +
+      (signedIn
+        ? '<button type="button" class="menu__item" id="menuAccount" data-help="chrome.account"><span class="avatar avatar--sm">' +
+          esc(F.initialsFromName(me.displayName || me.handle)) +
+          '</span><span class="menu__who">' + esc(me.displayName || me.handle) + '<small>Account and sign out</small></span></button>'
+        : menuAction('menuAccount', '\uD83D\uDD11', 'Connect', 'chrome.account')) +
+      '</div></div>';
+    document.body.appendChild(root);
+    setMenuOpen(true);
+    root.addEventListener('click', function (e) {
+      // A link closes it too, so it isn't still open when Back returns to this page.
+      if (e.target === root || e.target.closest('[data-close], a')) closeMenu();
+    });
+    if (signedIn) {
+      $('#menuAdd', root).onclick = function () {
+        closeMenu();
+        addPerson();
+      };
+    }
+    $('#menuShare', root).onclick = function () { shareAppLink(this); };
+    $('#menuAccount', root).onclick = function () {
+      closeMenu();
+      openAccountMenu();
+    };
+    swipeToClose($('.menu', root));
+    $('[data-close]', root).focus({ preventScroll: true });
+  }
+
+  function closeMenu() {
+    var root = $('#menu');
+    if (!root) return;
+    root.removeAttribute('id'); // so it can be opened again while this one slides away
+    root.classList.add('is-closing');
+    setMenuOpen(false);
+    var btn = $('#menuBtn');
+    if (btn) btn.focus({ preventScroll: true });
+    setTimeout(function () { root.remove(); }, 200);
+  }
+
+  function swipeToClose(panel) {
+    var x = null;
+    function moved(e) {
+      return Math.min(0, e.changedTouches[0].clientX - x);
+    }
+    panel.addEventListener('touchstart', function (e) {
+      x = e.touches.length === 1 ? e.touches[0].clientX : null;
+    }, { passive: true });
+    panel.addEventListener('touchmove', function (e) {
+      if (x === null) return;
+      var dx = moved(e);
+      panel.style.transform = dx < -10 ? 'translateX(' + dx + 'px)' : '';
+    }, { passive: true });
+    panel.addEventListener('touchend', function (e) {
+      if (x === null) return;
+      if (moved(e) < -60) closeMenu();
+      else panel.style.transform = '';
+      x = null;
+    });
+    panel.addEventListener('touchcancel', function () {
+      x = null;
+      panel.style.transform = '';
+    });
+  }
+
+  document.addEventListener('keydown', function (e) {
+    // Not when Escape is for the report dialog, or has just closed help.
+    if (e.key === 'Escape' && !e.defaultPrevented && !document.body.classList.contains('feedback-open')) closeMenu();
+  });
+  if (wide.addEventListener) wide.addEventListener('change', closeMenu); // turned sideways: the menu is in the header
+
+  // Phones: the tab bar slides away while reading down and returns on a small scroll up, near the top
   // and at the end of the page, where it sits above the JP logo.
   var watching = false;
   function watchTabbar() {
@@ -740,6 +881,25 @@ window.FamilyTreeUI = (function () {
     );
   }
 
+  /** Add someone not connected to anyone yet, then open their profile. name: what to fill in to start with. */
+  function addPerson(name) {
+    var parts = (name || '').split(/\s+/).filter(Boolean);
+    openPersonForm({
+      title: 'Add a person',
+      intro: 'Not connected to anyone yet \u2013 you can add parents, partners and children from their profile.',
+      values: parts.length
+        ? { given: parts.slice(0, -1).join(' ') || parts[0], surname: parts.length > 1 ? parts[parts.length - 1] : '' }
+        : null,
+      onSave: function (payload) {
+        WorkingIndicator.withWorking(API.createPerson(payload), 'Saving\u2026')
+          .then(function (data) {
+            location.href = 'person.html?id=' + data.person.id + '&new=1';
+          })
+          .catch(saveFailed);
+      }
+    });
+  }
+
   function showMatches(root, list) {
     var box = $('.js-matches', root);
     if (!box) {
@@ -880,6 +1040,7 @@ window.FamilyTreeUI = (function () {
     bindSeg: bindSeg,
     segValue: segValue,
     openPersonForm: openPersonForm,
+    addPerson: addPerson,
     openPersonPicker: openPersonPicker,
     chooseNewOrExisting: chooseNewOrExisting,
     confirm: function (title, message, label, onYes) {

@@ -120,7 +120,7 @@ window.FamilyTreeHome = (function () {
 
   function renderHome(tree, stats, changes, me, today) {
     document.body.classList.remove('page-landing');
-    U.renderShell({ title: tree.name, subtitle: 'Shared family tree' });
+    U.renderShell({ title: tree.name, subtitle: 'Shared family tree', treeName: tree.name });
     var main = $('.app-main');
     var signedIn = !!me;
     var hero;
@@ -224,32 +224,13 @@ window.FamilyTreeHome = (function () {
       '</div></div>' +
       '<button class="fab" id="fabAdd" aria-label="Add person" title="Add person" data-help="home.fab">+</button>';
 
-    function addPerson(prefill) {
-      var parts = (prefill || '').split(/\s+/).filter(Boolean);
-      U.openPersonForm({
-        title: 'Add a person',
-        intro: 'Not connected to anyone yet – you can add parents, partners and children from their profile.',
-        values: prefill
-          ? { given: parts.slice(0, -1).join(' ') || parts[0], surname: parts.length > 1 ? parts[parts.length - 1] : '' }
-          : null,
-        onSave: function (payload) {
-          WorkingIndicator.withWorking(API.createPerson(payload), 'Saving\u2026')
-            .then(function (data) {
-              location.href = 'person.html?id=' + data.person.id + '&new=1';
-            })
-            .catch(function (e) {
-              U.saveFailed(e);
-            });
-        }
-      });
-    }
     var fab = $('#fabAdd');
-    if (fab) fab.addEventListener('click', function () { addPerson(''); });
+    if (fab) fab.addEventListener('click', function () { U.addPerson(''); });
     var qAdd = $('#qAdd');
     if (qAdd) {
       qAdd.addEventListener('click', function (e) {
         e.preventDefault();
-        addPerson('');
+        U.addPerson('');
       });
     }
     var qConnect = $('#qConnect');
@@ -283,7 +264,7 @@ window.FamilyTreeHome = (function () {
       if (!e.target.closest('.search-wrap')) res.classList.add('hidden');
       if (e.target.id === 'addFromSearch') {
         e.preventDefault();
-        addPerson(inp.value.trim());
+        U.addPerson(inp.value.trim());
       }
     });
   }

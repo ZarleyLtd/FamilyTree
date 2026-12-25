@@ -87,6 +87,53 @@ p { margin: 0 0 .6rem; }
   background: var(--panel); border: 1px solid var(--line); font-size: .8rem; font-weight: 600;
   cursor: pointer; font-family: inherit; color: inherit;
 }
+/* Phones: the tree logo opens the menu (openMenu in shell.js), which also has the account. */
+.menu-btn {
+  position: relative; flex: none; width: 48px; height: 48px; margin-left: -.5rem; padding: 0;
+  display: grid; place-items: center; border: none; border-radius: 12px; background: none; cursor: pointer;
+}
+.menu-btn:active { background: var(--accent-soft); }
+.menu-btn svg { width: 36px; height: 36px; }
+.menu-btn__mark {
+  position: absolute; right: 1px; bottom: 3px; width: 18px; height: 18px; border-radius: 50%;
+  display: grid; place-content: center; gap: 2px; background: var(--panel); border: 1px solid var(--line);
+}
+.menu-btn__mark i { display: block; width: 8px; height: 1.5px; background: var(--ink); }
+@media (max-width: 759px) {
+  .app-header { gap: .25rem; }
+  .app-header .me-chip { display: none; }
+}
+@media (min-width: 760px) { .app-header .menu-btn { display: none; } }
+.menu-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(30, 25, 15, .45); animation: fade .2s ease-out; }
+.menu {
+  width: min(300px, 84%); height: 100%; display: flex; flex-direction: column;
+  background: var(--panel); box-shadow: 8px 0 30px rgba(40, 30, 10, .2);
+  touch-action: pan-y; animation: menu-in .2s ease-out;
+}
+.menu-backdrop.is-closing { background: transparent; pointer-events: none; transition: background .18s; }
+.menu-backdrop.is-closing .menu { transform: translateX(-110%) !important; transition: transform .18s ease-in; }
+@keyframes menu-in { from { transform: translateX(-100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .menu, .menu-backdrop { animation: none; }
+  .menu-backdrop.is-closing { display: none; }
+}
+.menu__head {
+  flex: none; height: var(--header-h); display: flex; align-items: center; gap: .25rem;
+  padding: 0 .4rem 0 .9rem; background: var(--accent-soft);
+}
+.menu__list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .5rem; }
+.menu__list h3 { margin: .5rem .75rem .1rem; padding-top: .7rem; border-top: 1px solid var(--line); font-size: .82rem; text-transform: none; letter-spacing: 0; }
+.menu__item {
+  width: 100%; min-height: 46px; display: flex; align-items: center; gap: .8rem; padding: .3rem .75rem;
+  border: none; border-radius: var(--radius-sm); background: none; color: var(--ink);
+  font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer;
+}
+.menu__item:hover { background: var(--panel-2); text-decoration: none; }
+.menu__item.is-active { background: var(--accent-soft); color: #3f6636; }
+.menu__item .ico { flex: none; width: 1.7rem; text-align: center; font-size: 1.2rem; }
+.menu__foot { flex: none; padding: .4rem .5rem calc(var(--safe-b) + .4rem); border-top: 1px solid var(--line); }
+.menu__who { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.menu__who small { display: block; font-weight: 500; font-size: .78rem; color: var(--muted); }
 .me-chip--guest { padding: .35rem .8rem; color: var(--accent); }
 .me-chip .avatar { width: 24px; height: 24px; font-size: .6rem; }
 
@@ -315,6 +362,8 @@ body.tabbar-away .tabbar:not(:focus-within) { transform: translateY(100%); }
   /* Tree page: lift it above the selected-person card. */
   body:has(.chart-info) .feedback-fab { bottom: calc(var(--tabbar-h) + var(--safe-b) + 8rem); }
 }
+/* Beside the open menu, not on top of it. */
+body.menu-open .feedback-fab { left: auto; right: .5rem; }
 .feedback-dialog { --feedback-accent: var(--accent); --feedback-dialog-z: 100; color: var(--ink); }
 .feedback-dialog .feedback-dialog__card { width: min(560px, 100%); }
 .feedback-dialog .feedback-dialog__title { font-size: 1.15rem; margin: 0; }

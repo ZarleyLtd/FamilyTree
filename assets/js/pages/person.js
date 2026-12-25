@@ -138,6 +138,7 @@ window.FamilyTreePerson = (function () {
       U.renderShell({
         title: F.fullName(person),
         subtitle: F.lifespan(person),
+        treeName: treeName,
         back: 'people.html'
       });
       var main = U.$('.app-main');

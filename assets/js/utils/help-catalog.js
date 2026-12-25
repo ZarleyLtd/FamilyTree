@@ -202,6 +202,18 @@ window.FamilyTreeHelpCatalog = {
       title: 'Your account',
       body: 'If you are a guest, this opens Connect so you can sign in. If you are signed in, it shows your nickname and lets you share the app link, change your password, switch account or sign out. The same nickname and password work on any device.'
     },
+    'chrome.menu': {
+      title: 'Menu',
+      body: 'On phones, the tree logo opens the full menu: every page, adding a person, sharing the app link and your account. To close it, tap outside it, swipe it to the left or tap the logo again.'
+    },
+    'chrome.navHistory': {
+      title: 'History',
+      body: 'Every change made to the tree, with undo, and what has been deleted. Tree admins only.'
+    },
+    'chrome.navReports': {
+      title: 'Reports',
+      body: 'The bugs and ideas sent with the report button, and what has happened to them. Tree admins only.'
+    },
     'chrome.navHome': {
       title: 'Home',
       body: 'The family landing page: search, shortcuts, counts, recent changes and “on this day”.'
