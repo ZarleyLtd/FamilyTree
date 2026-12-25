@@ -77,11 +77,6 @@ window.FamilyTreeTree = (function () {
       return focusId + '|' + view;
     }
 
-    // How many earlier views of the tree page Back can return to.
-    function depth() {
-      return (history.state && history.state.treeDepth) || 0;
-    }
-
     function genMin() {
       return view === 'fan' ? 3 : 2;
     }
@@ -100,7 +95,6 @@ window.FamilyTreeTree = (function () {
       main.innerHTML =
         '<div class="tree-page">' +
         '<div class="tree-toolbar">' +
-        '<button class="btn btn--sm btn--icon hidden" type="button" id="treeBack" aria-label="Previous view" title="Previous view" data-help="tree.back">\u2190</button>' +
         '<div class="seg" id="viewSeg" data-help="tree.view">' +
         '<button type="button" data-value="pedigree">Ancestors</button>' +
         '<button type="button" data-value="descendants">Descendants</button>' +
@@ -145,7 +139,6 @@ window.FamilyTreeTree = (function () {
           load();
         });
       };
-      U.$('#treeBack').onclick = function () { history.back(); };
       U.$('#genMinus').onclick = function () {
         if (gens > genMin()) {
           gens -= 1;
@@ -192,12 +185,11 @@ window.FamilyTreeTree = (function () {
       if (view === 'fan') u.searchParams.set('span', String(span));
       else u.searchParams.delete('span');
       if (A.getShareCode()) u.searchParams.set('t', A.getShareCode());
-      // A new person or chart type is a step Back can undo. Generations and span only update the address.
+      // A new person or chart type is a step the browser's Back can undo. Generations and span only update the address.
       var key = viewKey();
-      if (shownKey !== null && key !== shownKey) history.pushState({ treeDepth: depth() + 1 }, '', u);
-      else history.replaceState({ treeDepth: depth() }, '', u);
+      if (shownKey !== null && key !== shownKey) history.pushState(null, '', u);
+      else history.replaceState(null, '', u);
       shownKey = key;
-      U.$('#treeBack').classList.toggle('hidden', !depth());
     }
 
     window.addEventListener('popstate', function () {

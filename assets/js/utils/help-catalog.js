@@ -519,10 +519,6 @@ window.FamilyTreeHelpCatalog = {
       title: 'Chart type',
       body: 'Ancestors looks up from the focus person, Descendants looks down, Hourglass does both, Fan draws ancestors as coloured arcs. The focus person stays the same until you change them.'
     },
-    'tree.back': {
-      title: 'Previous view',
-      body: 'Goes back to the person or chart type you were looking at before this one. Your phone’s or browser’s own Back does the same.'
-    },
     'tree.focus': {
       title: 'Focus person',
       body: 'Who the chart is drawn around. Tap to pick someone else. You can also recentre by selecting a person on the chart and choosing Centre.'
